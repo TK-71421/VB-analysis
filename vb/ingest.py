@@ -1,0 +1,116 @@
+"""Build the tidy tables from data/raw/.
+
+    python -m vb.ingest
+
+Writes data/tidy/{tournaments,players,sideout,sets,notes,validation}.csv after
+copying any previous data/tidy/ to data/snapshots/<timestamp>/. Downstream
+analysis should read only data/tidy/.
+"""
+import shutil
+import sys
+from datetime import datetime
+
+import pandas as pd
+
+from . import checks
+from . import config as C
+from .readers import READERS, IngestError
+
+
+def build(raw_dir=C.RAW):
+    files = sorted(p for p in raw_dir.glob('*.xlsx') if not p.name.startswith('~$'))
+    unregistered = [p.name for p in files if p.name not in C.TOURNAMENTS]
+    if unregistered:
+        raise IngestError(f'register these files in vb/config.py TOURNAMENTS: {unregistered}')
+
+    tournaments, players, sideout, sets, notes, issues = [], [], [], [], [], []
+    for path in files:
+        meta = C.TOURNAMENTS[path.name]
+        tournaments.append(dict(tournament=meta['id'], name=meta['name'], season=meta['season'],
+                                layout=meta['layout'], file=path.name))
+        if meta['layout'] == 'derived':
+            continue
+        tid, season = meta['id'], meta['season']
+        raw = READERS[meta['layout']](path, meta)
+        issues += checks.totals_sheets(tid, raw)
+
+        for (match, set_no), wide in raw['stats'].items():
+            if (tid, match) in C.EXCLUDE_MATCHES:
+                continue
+            if meta['layout'] == 'set':
+                wide = wide.assign(att_total=wide.att_in + wide.att_oos)
+            long = wide.rename_axis('player').reset_index().melt(
+                id_vars='player', var_name='metric', value_name='value')
+            players.append(long.assign(tournament=tid, season=season, match=match, set=set_no))
+
+            if set_no is None:
+                continue
+            vals, _ = raw['sideout'][(match, set_no)]
+            issues += checks.set_level(tid, match, set_no, vals, wide)
+            sideout.append(vals.rename_axis('rotation').reset_index().assign(
+                tournament=tid, season=season, match=match, set=set_no))
+            pts_for = int(vals.won_serve.sum() + vals.won_receive.sum())
+            earned = int(wide[['kills', 'aces', 'kill_blocks']].to_numpy().sum())
+            sets.append(dict(
+                tournament=tid, season=season, match=match, set=set_no,
+                points_for=pts_for,
+                points_against=int(vals.lost_serve.sum() + vals.lost_receive.sum()),
+                serve_rallies=int(vals.won_serve.sum() + vals.lost_serve.sum()),
+                serves_charted=int(wide[C.SERVE_METRICS].to_numpy().sum()),
+                receive_rallies=int(vals.won_receive.sum() + vals.lost_receive.sum()),
+                receptions_charted=int(wide[C.RECEIVE_METRICS].to_numpy().sum()),
+                earned_points=earned,
+                opponent_errors_implied=pts_for - earned))
+
+        for match, set_no, text in raw['notes']:
+            if (tid, match) not in C.EXCLUDE_MATCHES:
+                notes.append(dict(tournament=tid, match=match, set=set_no, note=text))
+        for (t, match), reason in C.EXCLUDE_MATCHES.items():
+            if t == tid:
+                issues.append(checks.issue('excluded_match', tid, match, detail=reason, severity='info'))
+
+    sets = pd.DataFrame(sets)
+    sets['won'] = sets.points_for > sets.points_against
+    incomplete = {(i['tournament'], i['match'], i['set']) for i in issues if i['check'] == 'incomplete_score'}
+    sets['complete'] = [k not in incomplete for k in zip(sets.tournament, sets.match, sets.set)]
+
+    def ordered(df, first):
+        df = df.copy()
+        df['set'] = df['set'].astype('Int64')
+        return df[first + [c for c in df.columns if c not in first]]
+
+    keys = ['tournament', 'season', 'match', 'set']
+    return dict(
+        tournaments=pd.DataFrame(tournaments),
+        players=ordered(pd.concat(players, ignore_index=True), keys + ['player', 'metric', 'value']),
+        sideout=ordered(pd.concat(sideout, ignore_index=True), keys + ['rotation']),
+        sets=ordered(sets, keys),
+        notes=ordered(pd.DataFrame(notes), ['tournament', 'match', 'set']),
+        validation=ordered(pd.DataFrame(issues), ['severity', 'check', 'tournament', 'match', 'set']),
+    )
+
+
+def write(tables, tidy_dir=C.TIDY, snapshot_dir=C.SNAPSHOTS):
+    if tidy_dir.exists() and any(tidy_dir.iterdir()):
+        dest = snapshot_dir / datetime.now().strftime('%Y-%m-%d_%H%M%S')
+        shutil.copytree(tidy_dir, dest)
+        print(f'snapshot of previous tidy/ -> {dest.relative_to(C.ROOT)}')
+    tidy_dir.mkdir(parents=True, exist_ok=True)
+    for name, df in tables.items():
+        df.to_csv(tidy_dir / f'{name}.csv', index=False)
+
+
+def main():
+    try:
+        tables = build()
+    except IngestError as e:
+        sys.exit(f'ingest failed: {e}')
+    write(tables)
+    v = tables['validation']
+    print(f"players: {len(tables['players'])} rows   sideout: {len(tables['sideout'])} rows   "
+          f"sets: {len(tables['sets'])}")
+    print('validation:', v.groupby(['severity', 'check']).size().to_dict())
+
+
+if __name__ == '__main__':
+    main()

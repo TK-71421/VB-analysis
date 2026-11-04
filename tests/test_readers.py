@@ -1,0 +1,49 @@
+import pandas as pd
+import pytest
+
+from vb import checks
+from vb import config as C
+from vb.readers import IngestError, parse_player_sheet
+
+
+def sheet(rows, first_header='Player Name', columns=C.MATCH_COLUMNS):
+    header = [first_header, *columns]
+    return pd.DataFrame([header] + [[name, *vals] for name, vals in rows])
+
+
+def zeros(**kw):
+    vals = dict.fromkeys(C.MATCH_COLUMNS, None)
+    vals.update(kw)
+    return list(vals.values())
+
+
+def test_alias_typo_header_and_blank_cells():
+    df = sheet([('Tegnis', zeros(Kills=2, Aces=' ')), ('Jackie', zeros())], first_header='o')
+    wide, _ = parse_player_sheet(df, C.MATCH_COLUMNS, 'test')
+    assert list(wide.index) == ['Tengis']  # alias applied, empty row dropped
+    assert wide.loc['Tengis', 'kills'] == 2
+
+
+def test_unknown_player_fails():
+    with pytest.raises(IngestError, match='unknown player'):
+        parse_player_sheet(sheet([('Newguy', zeros(Kills=1))]), C.MATCH_COLUMNS, 'test')
+
+
+def test_changed_header_fails():
+    cols = dict(C.MATCH_COLUMNS)
+    cols['Kill'] = cols.pop('Kills')
+    with pytest.raises(IngestError, match='unexpected header'):
+        parse_player_sheet(sheet([], columns=cols), C.MATCH_COLUMNS, 'test')
+
+
+def test_rotation_flow():
+    def sideout(won_receive, lost_serve):
+        n = len(C.ROTATIONS)
+        return pd.DataFrame(dict(won_serve=[1] * n, won_receive=won_receive,
+                                 lost_serve=lost_serve, lost_receive=[1] * n), index=C.ROTATIONS)
+    empty = pd.DataFrame(0, index=[], columns=C.SERVE_METRICS + C.RECEIVE_METRICS)
+    ok = sideout([3, 3, 3, 3, 3, 3], [4, 3, 3, 3, 3, 2])     # served first in R1, ended serving in R6
+    bad = sideout([3, 3, 3, 3, 3, 3], [5, 3, 3, 3, 3, 2])
+    flow = lambda v: [i for i in checks.set_level('t', 'm', 1, v, empty) if i['check'] == 'rotation_flow']
+    assert not flow(ok)
+    assert flow(bad)
