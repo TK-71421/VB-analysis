@@ -22,27 +22,24 @@
 \end{center}
 
 \paragraph{Problem and motivation.}
-For those who don't know me well, I play a LOT of volleyball. I've previously
-competed at the DIII level and have been playing competitively for the last 10
-years. Long before I had statistical training, learning different ways to elevate
-my game has always been a priority for me, and this project offers a unique
-opportunity to blend two of my interests for mutual benefit. The data for this
-project are taken from the film of the men's club volleyball team I compete for.
-The hope is to uncover anything meaningful that might aid our strategy and make
-us a stronger team by identifying areas for improvement.
+Volleyball has been a part of my life since I was 13; I've competed at the DIII
+level and have played competitively for 10 years. Long before I had any
+statistical training, elevating my game was a priority, and this project blends
+those two interests. The data comes from film of my men's club volleyball team,
+and the hope is to uncover anything that might aid our in-game strategy by
+identifying areas for improvement.
 
-Just like many varsity teams, we chart every match from film and make decisions
+Just like many varsity teams, we chart our matches from film and make decisions
 from the splits: which rotation to start in, where to put extra serve-receive
 practice, how aggressively to serve, and which hitters should get more sets. This
-is especially important to me because I play setter, which acts as the
+is especially important to me because I play the setter position, which acts as the
 ``quarterback'' of the team. Those splits usually come from around 30--50 rallies
 per rotation, or a few dozen swings per hitter. A rotation siding out at 53\% next
 to one at 76\% looks like a clear problem to fix. But at these sample sizes, the
-standard error of a sideout rate is
-about 7.5 points, and six rotations with identical true ability would often spread
-out almost that much by chance. This project asks how much of the variation we
-act on is real, and frames each coaching question as a posterior quantity
-instead of a point estimate.
+standard error of a sideout rate is about 7.5 points, and six rotations with 
+identical true ability would often spread out almost that much by chance. 
+This project asks how much of the variation we act on is real, and frames 
+each coaching question as a posterior quantity instead of a point estimate.
 
 \paragraph{Questions.}
 \begin{enumerate}[label=\textbf{Q\arabic*}, leftmargin=2.2em]
@@ -52,18 +49,18 @@ instead of a point estimate.
     lose points but not why (pass, set, or attack); one added charting column,
     the rotation at each rally's end, would allow that breakdown.
   \item \textbf{My game against collegiate setters.} Which parts of my game are
-    furthest from NCAA setters? I compare the posterior over each of my
+    furthest from elite NCAA setters? I compare the posterior over each of my
     per-opportunity rates (aces and errors per serve, setting errors, digs,
     attack efficiency) with NCAA setters' season rates from public box scores
     (D1 as the aspirational tier, D3 as a closer one), reporting the probability
     that my true rate clears the typical NCAA setter's instead of pass/fail
     grades. Individual findings are reported for me alone.
      \item \textbf{Setting distribution.} Does how I distribute sets across
-    outsides, middles, and opposite track hitter efficiency? I model each
+    outsides, middles, and opposites track hitter efficiency? I model each
     hitter's kill/error/in-play outcomes hierarchically and compare my
     distribution with the one that maximizes expected points under the
     posterior. Pass quality confounds this, since a bad pass takes the middle away
-    and pushes sets outside.
+    and typically pushes sets to the outside hitter.
   \item \textbf{What drives winning.} With 4 lost sets, regressing wins on
     box-score stats is underpowered, and partly circular. I will instead estimate the marginal point
     value of each skill (points per set per $+0.1$ pass rating, etc.) and rank
@@ -76,7 +73,8 @@ experimental design to choose which new measurement most reduces uncertainty.
 Hierarchical binomial and logistic models with partially pooled rotation, player,
 and opponent effects, fit in PyMC and checked with $\hat R$, effective sample size,
 and posterior predictive checks; pooled, unpooled, and hierarchical variants are
-compared by BIC. Last season's stats give informative priors. Two features of the
+compared by BIC.\footnote{The methods proposed here may change depending on how
+much cleaning and re-annotation the charted data turns out to need.} Last season's stats give informative priors. Two features of the
 data matter. (i)~\emph{The stopping rule is data-dependent:} failing to side
 out keeps a team receiving in the same rotation, so the weakest rotations collect
 the most trials. By the likelihood principle the posterior is unaffected; I will show this against
@@ -104,12 +102,9 @@ C team, no public benchmark for pass ratings, and the level gap between club and
 NCAA play (so NCAA numbers are reference points, not priors).
 
 \paragraph{Expertise.}
-I am the A team's setter and a primary server and have played in every tournament
+I am the club's A team's setter and a primary server and have played in every tournament
 in the dataset. The rotations are built around the setter, the setting
-distribution in Q3 is my own decision-making, and I resolve ambiguous
-charting calls with my teammate who charts the film. He supplies the data, while I
-will do the analysis as part of this project.
-% TODO(Tengis): if you designed the charting schema / rating scales, say so here.
-% It strengthens the expertise claim.
+distribution in Q3 is my own decision-making, and I will resolve any ambiguous
+charting calls from the film. A teammate supplied the initial charting; I will perform all of the analysis.
 
 \end{document}
