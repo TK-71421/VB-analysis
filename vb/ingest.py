@@ -14,10 +14,14 @@ import pandas as pd
 
 from . import checks
 from . import config as C
+from . import corrections
 from .readers import READERS, IngestError
 
 
-def build(raw_dir=C.RAW):
+def build(raw_dir=C.RAW, corrections_dir=C.CORRECTIONS):
+    """corrections_dir=None builds the tables exactly as charted."""
+    corr = corrections.load(corrections_dir)
+    seen = set()
     files = sorted(p for p in raw_dir.glob('*.xlsx') if not p.name.startswith('~$'))
     unregistered = [p.name for p in files if p.name not in C.TOURNAMENTS]
     if unregistered:
@@ -45,16 +49,30 @@ def build(raw_dir=C.RAW):
 
             if set_no is None:
                 continue
+            key = (tid, match, set_no)
+            seen.add(key)
             vals, _ = raw['sideout'][(match, set_no)]
-            issues += checks.set_level(tid, match, set_no, vals, wide)
+            vals = corrections.apply_rallies(vals, corr, *key)
+            final = corr['scores'].get(key)
+            issues += checks.set_level(tid, match, set_no, vals, wide, final)
+            setter, other_setter = corr['setters'].get(key, (None, None))
+            if setter is None:
+                issues.append(checks.issue('missing_setter', *key,
+                                           detail='add this set to data/corrections/setters.csv'))
             sideout.append(vals.rename_axis('rotation').reset_index().assign(
                 tournament=tid, season=season, match=match, set=set_no))
             pts_for = int(vals.won_serve.sum() + vals.won_receive.sum())
             earned = int(wide[['kills', 'aces', 'kill_blocks']].to_numpy().sum())
+            pts_against = int(vals.lost_serve.sum() + vals.lost_receive.sum())
+            if final is None and checks.is_final(set_no, pts_for, pts_against):
+                final = (pts_for, pts_against)
             sets.append(dict(
                 tournament=tid, season=season, match=match, set=set_no,
+                setter=setter, other_setter=other_setter or None,
                 points_for=pts_for,
-                points_against=int(vals.lost_serve.sum() + vals.lost_receive.sum()),
+                points_against=pts_against,
+                final_for=final[0] if final else None,
+                final_against=final[1] if final else None,
                 serve_rallies=int(vals.won_serve.sum() + vals.lost_serve.sum()),
                 serves_charted=int(wide[C.SERVE_METRICS].to_numpy().sum()),
                 receive_rallies=int(vals.won_receive.sum() + vals.lost_receive.sum()),
@@ -69,10 +87,20 @@ def build(raw_dir=C.RAW):
             if t == tid:
                 issues.append(checks.issue('excluded_match', tid, match, detail=reason, severity='info'))
 
+    unused = corrections.keys(corr) - seen
+    if unused:
+        raise IngestError(f'data/corrections/ refers to sets that do not exist: {sorted(unused)}')
+
     sets = pd.DataFrame(sets)
-    sets['won'] = sets.points_for > sets.points_against
-    incomplete = {(i['tournament'], i['match'], i['set']) for i in issues if i['check'] == 'incomplete_score'}
-    sets['complete'] = [k not in incomplete for k in zip(sets.tournament, sets.match, sets.set)]
+    for c in ('final_for', 'final_against'):
+        sets[c] = sets[c].astype('Int64')
+    known = sets.final_for.notna()
+    sets['won'] = (sets.final_for > sets.final_against).where(known, sets.points_for > sets.points_against)
+    sets['won'] = sets['won'].astype(bool)
+    # complete: the charted rallies add up to the true final score
+    gaps = {(i['tournament'], i['match'], i['set']) for i in issues
+            if i['check'] in ('incomplete_score', 'uncharted_rallies')}
+    sets['complete'] = [k not in gaps for k in zip(sets.tournament, sets.match, sets.set)]
 
     def ordered(df, first):
         df = df.copy()

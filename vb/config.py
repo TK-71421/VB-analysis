@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / 'data' / 'raw'
 TIDY = ROOT / 'data' / 'tidy'
 SNAPSHOTS = ROOT / 'data' / 'snapshots'
+CORRECTIONS = ROOT / 'data' / 'corrections'   # hand-entered fixes; see vb/corrections.py
 
 # layout 'set':     fall 2026 format -- one Stats and one Sideout sheet per set
 # layout 'match':   spring 2026 format -- one player sheet per match, no rotation data

@@ -42,8 +42,26 @@ def test_rotation_flow():
         return pd.DataFrame(dict(won_serve=[1] * n, won_receive=won_receive,
                                  lost_serve=lost_serve, lost_receive=[1] * n), index=C.ROTATIONS)
     empty = pd.DataFrame(0, index=[], columns=C.SERVE_METRICS + C.RECEIVE_METRICS)
-    ok = sideout([3, 3, 3, 3, 3, 3], [4, 3, 3, 3, 3, 2])     # served first in R1, ended serving in R6
+    ok = sideout([3, 3, 3, 3, 3, 3], [4, 3, 3, 3, 3, 2])     # received first in R6, lost the set in R1
     bad = sideout([3, 3, 3, 3, 3, 3], [5, 3, 3, 3, 3, 2])
     flow = lambda v: [i for i in checks.set_level('t', 'm', 1, v, empty) if i['check'] == 'rotation_flow']
     assert not flow(ok)
     assert flow(bad)
+    # a +1 means the set ended on a lost point, so it contradicts a won set
+    assert flow_final(ok, (25, 23)) and not flow_final(ok, (23, 25))
+
+
+def flow_final(vals, final):
+    empty = pd.DataFrame(0, index=[], columns=C.SERVE_METRICS + C.RECEIVE_METRICS)
+    return [i for i in checks.set_level('t', 'm', 1, vals, empty, final) if i['check'] == 'rotation_flow']
+
+
+def test_final_score_from_corrections():
+    n = len(C.ROTATIONS)
+    vals = pd.DataFrame(dict(won_serve=[2] * n, won_receive=[2] * n, lost_serve=[2] * n,
+                             lost_receive=[1] * n), index=C.ROTATIONS)   # charted 24-18
+    empty = pd.DataFrame(0, index=[], columns=C.SERVE_METRICS + C.RECEIVE_METRICS)
+    found = lambda final: {i['check'] for i in checks.set_level('t', 'm', 1, vals, empty, final)} - {'serve_count'}
+    assert 'incomplete_score' in found(None)
+    assert found((25, 18)) == {'uncharted_rallies'}
+    assert 'bad_final_score' in found((24, 18))

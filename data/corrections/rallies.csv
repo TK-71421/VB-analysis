@@ -1,0 +1,5 @@
+tournament,match,set,rotation,column,delta,source,note
+boilermaker_2026,IU A,1,1 (Setter),won_receive,1,film,missing R1 sideout (rotation-flow break); confirmed 2026-11-18
+boilermaker_2026,IU A,1,1 (Setter),lost_receive,1,film,missing final point (lost on receive in R1); confirmed 2026-11-18
+boilermaker_2026,Hope,2,1 (Setter),lost_serve,-1,inferred,"only single-rally fix consistent with final 25-18 and rotation flow: one R1 serve point recorded as lost, actually won"
+boilermaker_2026,Hope,2,1 (Setter),won_serve,1,inferred,see previous row

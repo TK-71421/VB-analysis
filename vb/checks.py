@@ -60,29 +60,48 @@ def totals_sheets(tid, raw):
     return out
 
 
-def set_level(tid, match, set_no, vals, wide):
+def is_final(set_no, pts_for, pts_against):
+    target = 15 if set_no >= 3 else 25
+    hi, lo = max(pts_for, pts_against), min(pts_for, pts_against)
+    return hi >= target and hi - lo >= 2 and (hi == target or hi - lo == 2)
+
+
+def set_level(tid, match, set_no, vals, wide, final=None):
     """Checks that tie one set's sideout sheet to itself and to its player sheet.
 
-    Rotation flow: a serve turn in rotation r starts with a sideout won in r and ends
-    with a point lost on serve in r. So lost_serve[r] - won_receive[r] is 0 everywhere
-    except +1 where we served first and -1 where the set ended on our serve (which
-    means we won the set).
+    Rotation flow: each visit to rotation r is a serve turn that ends with a point lost
+    on serve in r, then receive rallies that end with a sideout won in r (after which
+    we rotate to r+1). So lost_serve[r] - won_receive[r] is 0 everywhere except -1
+    where we received first (no serve turn before the first sideout) and +1 where the
+    set ended after a lost point, i.e. we lost the set.
+
+    `final` is the true score from data/corrections/scores.csv, if known.
     """
     out = []
     pts_for = int(vals.won_serve.sum() + vals.won_receive.sum())
     pts_against = int(vals.lost_serve.sum() + vals.lost_receive.sum())
-    target = 15 if set_no >= 3 else 25
-    hi, lo = max(pts_for, pts_against), min(pts_for, pts_against)
-    complete = hi >= target and hi - lo >= 2 and (hi == target or hi - lo == 2)
-    if not complete:
-        out.append(issue('incomplete_score', tid, match, set_no, f'{pts_for}-{pts_against}'))
+    if final is None:
+        if not is_final(set_no, pts_for, pts_against):
+            out.append(issue('incomplete_score', tid, match, set_no, f'{pts_for}-{pts_against}'))
+        won = pts_for > pts_against
+    else:
+        if not is_final(set_no, *final):
+            out.append(issue('bad_final_score', tid, match, set_no,
+                             f'scores.csv gives {final[0]}-{final[1]}, not a finished set'))
+        if (pts_for, pts_against) != tuple(final):
+            out.append(issue('uncharted_rallies', tid, match, set_no,
+                             f'charted {pts_for}-{pts_against} vs final {final[0]}-{final[1]} '
+                             f'(won {final[0] - pts_for:+d}, lost {final[1] - pts_against:+d})',
+                             severity='info'))
+        won = final[0] > final[1]
 
     d = (vals.lost_serve - vals.won_receive).to_numpy()
     if (np.abs(d) > 1).any() or (d == 1).sum() > 1 or (d == -1).sum() > 1:
         out.append(issue('rotation_flow', tid, match, set_no, f'lost_serve - won_receive = {d.tolist()}'))
-    elif (d == -1).any() and pts_for < pts_against:
+    elif (d == 1).any() and won:
         out.append(issue('rotation_flow', tid, match, set_no,
-                         'set appears to end on our serve, but we lost it'))
+                         f'lost_serve - won_receive = {d.tolist()}: set appears to end '
+                         f'on a lost point, but we won it'))
 
     serves = int(wide[C.SERVE_METRICS].to_numpy().sum())
     serve_rallies = int(vals.won_serve.sum() + vals.lost_serve.sum())

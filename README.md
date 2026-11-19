@@ -20,6 +20,16 @@ Tidy tables (analysis reads only these):
 | --- | --- |
 | `players.csv` | tournament, match, set, player, metric (long format; `set` is blank for spring 2026, which was charted per match) |
 | `sideout.csv` | tournament, match, set, rotation: points won/lost on serve and on receive |
-| `sets.csv` | set: score, rallies vs charted serves/receptions, earned points vs implied opponent errors |
+| `sets.csv` | set: setter, charted vs final score, rallies vs charted serves/receptions, earned points vs implied opponent errors |
 | `notes.csv` | free-text charter notes |
 | `validation.csv` | data-quality warnings (incomplete scores, rotation-flow breaks, count mismatches, exclusions) |
+
+Fixes from re-watching film go in `data/corrections/`, never in the raw workbooks:
+
+| File | Use |
+| --- | --- |
+| `rallies.csv` | add `delta` to one sideout cell (set, rotation, column); `source` is `film` or `inferred` |
+| `scores.csv` | true final score of a set whose charted rallies don't add up |
+| `setters.csv` | who set each fall set; `other_setter` + note when someone set part of it |
+
+`build(corrections_dir=None)` gives the tables exactly as charted (the baseline the tests pin).
