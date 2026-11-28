@@ -1,0 +1,130 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.7in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{graphicx}
+\usepackage{booktabs}
+
+\setlist{nosep, leftmargin=1.3em}
+\titlespacing*{\paragraph}{0pt}{0.4em}{0.6em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.25em}
+\pagestyle{plain}
+
+\begin{document}
+
+\begin{center}
+  {\large\bfseries How Much of What We See Is Real? A Bayesian Look at Club Volleyball Film Data}\\[0.2em]
+  Tengis Kelley \quad\textperiodcentered\quad k.tengis@wustl.edu \quad\textperiodcentered\quad
+  CSE 5105 Status Report \quad\textperiodcentered\quad 27 November 2026
+\end{center}
+
+\paragraph{Summary.}
+The proposal was approved without changes, so the questions are as proposed: Q1 (is any
+rotation consistently weak?), Q2 (my game against NCAA setters), Q3 (setting distribution)
+and Q4 (marginal point value of each skill). So far I have built and validated the data
+pipeline, found and corrected several charting errors, and fitted a first hierarchical
+model for Q1. As expected from the sample sizes, no rotation is confidently the weakest: the observed 16-point spread between the best and worst rotation is about what chance alone produces.
+I also committed predictions for two tournaments whose data has not yet arrived, to use as
+a held-out test.
+
+\paragraph{Progress: data.}
+Every workbook is read directly into two tidy tables (points won and lost by rotation per
+set, and player statistics per set) that all analysis reads from. Fixes go in a separate,
+version-controlled corrections file rather than into the source workbooks, so every number
+can be traced to the raw chart. The fall data is two tournaments: 21 sets (17--4), 390
+serve-receive rallies. Last spring adds four tournaments of player statistics only. Most of
+the work so far has been cleaning, which turned up three things:
+\begin{itemize}
+  \item \emph{A consistency check that finds charting errors.} In each visit to a rotation
+    we serve until we lose a point, then receive until we side out and rotate. So
+    (points lost on serve) $-$ (sideouts won) is 0 in every rotation, except $-1$ where the
+    set started on receive and $+1$ where it ended on a lost point. This flagged two sets and
+    pinned each error to a single rotation: a missing sideout in IU~A set~1, and a rally
+    credited to the wrong team in Hope set~2. I confirmed the first from film; the second is
+    the only single-rally fix consistent with the final score.
+  \item \emph{Incomplete sets.} Four sets did not add up to a finished score. Two are now
+    fully fixed; in two (one or three rallies each) the rotation of the missing rallies
+    cannot be recovered, so those sets keep both the charted and the true score.
+  \item \emph{Rotation~1 is not always me.} Our second setter set every first set at our
+    home tournament, and another teammate set part of one Boilermaker set. Every set is now
+    tagged with its setter, and the Q1 model includes a setter effect.
+\end{itemize}
+
+\paragraph{Progress: first Q1 model.}
+For each set and rotation, the number of sideouts $y$ out of $n$ receive rallies is
+$y \sim \text{Binomial}(n, p)$ with
+$\text{logit}\, p = \mu + a_{\text{rot}} + b_{\text{opp}} + c\,[\text{other setter}]$,
+$a \sim \mathcal N(0,\sigma_{\text{rot}}^2)$, $b \sim \mathcal N(0,\sigma_{\text{opp}}^2)$,
+half-normal(0.5) priors on both scales and a weak prior on $\mu$ centred at a 62\% sideout
+rate, fitted in PyMC (NUTS, 4 chains). Convergence was clean (all $\hat R \le 1.002$, bulk ESS $\ge 3{,}100$, no divergences). The stopping rule (a rotation that fails to side out keeps receiving, so weak rotations collect more rallies) does not enter the likelihood, so the posterior is the same as under a fixed-$n$ design.
+
+\begin{center}
+\includegraphics[width=0.66\linewidth]{../results/q1/rotations.pdf}\\[-0.3em]
+{\small Raw splits ($\times$) versus posterior sideout rates with 80\% intervals.}
+\end{center}
+
+\textbf{Results.} Shrinkage is strong: the raw splits run from 61\% (R6) to 78\% (R3), but
+the posterior means only from 65\% to 70\%, because the rotation scale is small
+($\sigma_{\text{rot}}$ posterior mean 0.21 on the logit scale). The probability that each
+rotation is the weakest is 0.23 (R1), 0.06, 0.05, 0.17, 0.16 and 0.33 (R6): R6 is the
+most likely, but at one in three. A posterior predictive check agrees. Replicated data
+show a median range of 17 points across rotations, and 55\% of replicates spread at least
+as widely as the observed 16. Every rotation's observed total lies inside its predictive
+distribution (tail probabilities 0.24--0.77). By BIC on individual rallies, one shared rate
+(271) beats six separate rates (295). The other-setter term is positive (+0.56 on the
+logit scale, 80\% interval 0.17--0.93), but those are only three sets, all
+at our home tournament (where we went 8--0), so it cannot be separated from the opposition.
+The answer to Q1 so far is therefore the negative result anticipated in the proposal: on
+21 sets, the splits we act on are mostly noise.
+
+\paragraph{Pre-registered held-out test.}
+Our 7 and 14 November tournaments (about 20 sets) have been played but not yet charted. On
+27 November, before receiving that data, I committed to the project repository each
+rotation's 50\% and 80\% posterior predictive intervals for its observed sideout rate. When
+the data arrives, the check is whether about 80\% of outcomes fall inside the 80\%
+intervals. Predictions locked before the data exists are also immune to my own reactivity,
+which is the next issue.
+
+\paragraph{Changes from the proposal.}
+\begin{itemize}
+  \item \emph{Pre-registration} moved from ``before 7 November'' to ``before the data
+    arrives,'' which keeps the test clean.
+  \item \emph{I have changed how I serve.} At the two November tournaments I checked the
+    score more often and chose topspin or float serves by situation. I now keep a dated
+    log of such changes as a covariate for the changepoint model. This mainly affects my
+    serving numbers, not the rotation sideout predictions.
+  \item \emph{Expertise.} The charting scheme and rating scales are the standard collegiate
+    ones, implemented by my teammate. My claim to expertise rests on being the setter in
+    the rotations being measured and playing every match.
+\end{itemize}
+
+\paragraph{Questions for feedback.}
+\begin{enumerate}[leftmargin=1.6em]
+  \item \emph{Model comparison.} I proposed BIC, but for a hierarchical model the
+    parameter count is ambiguous (do the rotation effects count as 6 parameters or as 1
+    variance?). Is BIC on the complete- and no-pooling extremes plus PSIS-LOO for the
+    hierarchical model acceptable, or should I use one criterion throughout?
+  \item \emph{Scope.} Is Q1--Q4 plus the stopping-rule and changepoint sections realistic
+    by 14 December? My plan would be to cut Q4 first, then Q3.
+  \item \emph{Stopping-rule demonstration.} I plan to simulate sets rally by rally, so that
+    the number of receive rallies depends on the sideout rate, and show that the Bayesian
+    posterior matches the fixed-$n$ posterior while a naive frequentist interval's coverage
+    changes. Is that a convincing way to show the likelihood principle at work?
+  \item \emph{NCAA comparison (Q2).} Club and NCAA play differ in level, so a probability
+    that my rate ``clears the typical NCAA setter'' mixes skill with competition. Is that
+    still informative, or should Q2 compare me with club setters or with my own spring
+    season?
+\end{enumerate}
+
+\paragraph{Plan to 14 December.}
+Add the November tournaments and score the pre-registered predictions (early December);
+the stopping-rule simulation and a changepoint model for my serving; Q2 (scrape NCAA
+setter box scores) and Q3, subject to the scope feedback; then the final report and the
+presentation.
+
+\end{document}
