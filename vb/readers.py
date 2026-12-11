@@ -48,7 +48,17 @@ def parse_player_sheet(df, columns, where):
     parsed.columns = list(columns.values())
 
     rows, notes = {}, []
+    after_total = False
     for i, raw_name in body.iloc[:, 0].items():
+        # Anything below the Total row is the charter's scratch space (e.g. a film
+        # timestamp Excel stored as a time), not a player: keep it as a note.
+        if after_total:
+            if pd.notna(raw_name) and str(raw_name).strip():
+                notes.append(str(raw_name).strip())
+            continue
+        if pd.notna(raw_name) and str(raw_name).strip() == 'Total':
+            after_total = True
+            continue
         name = _player_name(raw_name, where)
         if name is None:
             continue

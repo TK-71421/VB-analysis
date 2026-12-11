@@ -6,8 +6,11 @@ data/tidy/
 data/snapshots/
 
 # LaTeX build output
-proposal/*.aux
-proposal/*.fdb_latexmk
-proposal/*.fls
-proposal/*.log
-proposal/*.synctex.gz
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.synctex.gz
+
+# Q2 smoke test on synthetic NCAA data; not results
+results/q2/demo/

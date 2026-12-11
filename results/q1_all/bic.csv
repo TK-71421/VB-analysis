@@ -1,0 +1,3 @@
+model,params,loglik,bic
+complete pooling (1 rate),1,-294.57628576146533,595.90015804976
+no pooling (6 rates),6,-293.7066165367623,627.8987522345004

@@ -1,0 +1,41 @@
+{
+  "team_rate": 0.6713615023474179,
+  "seasons": 2000,
+  "sets_per_season": 47,
+  "p_serve": 0.4,
+  "max_posterior_diff": 1.4094628242311558e-18,
+  "simulation": {
+    "identical rotations | fixed n": {
+      "bias": 0.0002,
+      "bayes80": 0.8025,
+      "wald80": 0.7986,
+      "corr_n_rate": NaN,
+      "spread": 0.0907,
+      "rallies": 170.1865
+    },
+    "identical rotations | rally scoring": {
+      "bias": 0.002,
+      "bayes80": 0.8038,
+      "wald80": 0.7999,
+      "corr_n_rate": -0.3802,
+      "spread": 0.0916,
+      "rallies": 170.1782
+    },
+    "rotations differ (sd 0.2 log-odds) | fixed n": {
+      "bias": 0.0001,
+      "bayes80": 0.7982,
+      "wald80": 0.7945,
+      "corr_n_rate": NaN,
+      "spread": 0.1436,
+      "rallies": 170.7075
+    },
+    "rotations differ (sd 0.2 log-odds) | rally scoring": {
+      "bias": 0.0013,
+      "bayes80": 0.8024,
+      "wald80": 0.7982,
+      "corr_n_rate": -0.5316,
+      "spread": 0.144,
+      "rallies": 170.7088
+    }
+  }
+}

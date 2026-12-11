@@ -29,22 +29,32 @@ from scipy import stats
 from vb import config as C
 
 OUT = C.ROOT / 'results' / 'q1'
+# Which tournaments each fit uses. 'nov27' is the training data behind the locked
+# 27 Nov predictions (results/q1/); 'all' adds the held-out November tournaments.
+DATASETS = {
+    'nov27': (['boilermaker_2026', 'bear_2026'], C.ROOT / 'results' / 'q1', 0.95),
+    'all': (['boilermaker_2026', 'bear_2026', 'cougar_2026', 'billiken_2026'],
+            C.ROOT / 'results' / 'q1_all', 0.99),
+}
 PREREG = C.ROOT / 'preregistration'
 SEED = 5105
 
 
-def load():
+def load(tournaments):
     so = pd.read_csv(C.TIDY / 'sideout.csv')
+    so = so[so.tournament.isin(tournaments)]
     sets = pd.read_csv(C.TIDY / 'sets.csv')[['tournament', 'match', 'set', 'setter']]
     df = so.merge(sets, on=['tournament', 'match', 'set'], how='left', validate='m:1')
     assert df.setter.notna().all()
     df['n'] = df.won_receive + df.lost_receive
     df = df[df.n > 0].reset_index(drop=True)
-    df['opponent'] = df.tournament.str.split('_').str[0] + ': ' + df.match
+    # one effect per opposing team: a team met at two tournaments, or twice in one
+    # (pool and bracket), shares its effect
+    df['opponent'] = df.match.str.replace(r' (Pool|Bracket)$', '', regex=True)
     return df
 
 
-def fit_hier(df):
+def fit_hier(df, target_accept=0.95):
     rot = pd.Categorical(df.rotation, categories=C.ROTATIONS)
     opp = pd.Categorical(df.opponent)
     coords = dict(rotation=C.ROTATIONS, opponent=list(opp.categories))
@@ -61,7 +71,7 @@ def fit_hier(df):
         pm.Binomial('y', n=df.n.to_numpy(), logit_p=eta, observed=df.won_receive.to_numpy())
         # sideout rate for each rotation vs an average opponent, Tengis setting
         pm.Deterministic('p_rot', pm.math.invlogit(mu + a), dims='rotation')
-        idata = pm.sample(2000, tune=1500, chains=4, cores=1, target_accept=0.95,
+        idata = pm.sample(2000, tune=1500, chains=4, cores=1, target_accept=target_accept,
                           random_seed=SEED, idata_kwargs=dict(log_likelihood=True),
                           progressbar=False)
         pm.sample_posterior_predictive(idata, extend_inferencedata=True, random_seed=SEED,
@@ -85,17 +95,22 @@ def bic_table(df):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--preregister', action='store_true')
+    ap.add_argument('--data', choices=list(DATASETS), default='nov27')
     args = ap.parse_args()
+    global OUT
+    tournaments, OUT, target_accept = DATASETS[args.data]
     OUT.mkdir(parents=True, exist_ok=True)
 
-    df = load()
-    idata = fit_hier(df)
+    df = load(tournaments)
+    idata = fit_hier(df, target_accept)
     post = idata.posterior.to_dataset().stack(s=('chain', 'draw'))
     draws = pd.DataFrame({'mu': post['mu'].values, 'sigma_rot': post['sigma_rot'].values,
                           'sigma_opp': post['sigma_opp'].values,
                           'c_albert': post['c_albert'].values,
                           **{f'a_rot[{r}]': post['a_rot'].values[i]
-                             for i, r in enumerate(C.ROTATIONS)}})
+                             for i, r in enumerate(C.ROTATIONS)},
+                          **{f'b_opp[{o}]': post['b_opp'].values[i]
+                             for i, o in enumerate(post['b_opp'].coords['opponent'].values)}})
     draws.to_csv(OUT / 'draws.csv', index=False)
 
     summ = az.summary(idata, var_names=['mu', 'sigma_rot', 'sigma_opp', 'c_albert', 'p_rot'],

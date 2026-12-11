@@ -1,0 +1,45 @@
+{
+  "locked_commit": "cf2e21b",
+  "held_sets": 26,
+  "held_rallies": 462,
+  "held_sideout": 0.658008658008658,
+  "train_sideout": 0.6871794871794872,
+  "locked_in80": {
+    "per 10 sets": "11/12",
+    "per 20 sets": "6/6"
+  },
+  "locked_in50": {
+    "per 10 sets": "8/12",
+    "per 20 sets": "3/6"
+  },
+  "calib_in80": {
+    "average": "11/12",
+    "new": "11/12"
+  },
+  "calib_in50": {
+    "average": "8/12",
+    "new": "8/12"
+  },
+  "pit_ks_p": {
+    "average": 0.768771419271034,
+    "new": 0.7049695272729353
+  },
+  "spearman_train_vs_heldout": -0.3714285714285715,
+  "spearman_p": 0.4684781341107872,
+  "train_rates": {
+    "1 (Setter)": 0.653,
+    "2 (OH 1)": 0.758,
+    "3 (MB 1)": 0.776,
+    "4 (OP)": 0.677,
+    "5 (OH 2)": 0.672,
+    "6 (MB 2)": 0.613
+  },
+  "heldout_rates": {
+    "1 (Setter)": 0.698,
+    "2 (OH 1)": 0.607,
+    "3 (MB 1)": 0.607,
+    "4 (OP)": 0.714,
+    "5 (OH 2)": 0.705,
+    "6 (MB 2)": 0.646
+  }
+}

@@ -1,0 +1,102 @@
+{
+  "units": [
+    {
+      "unit": "spring 2026",
+      "serves": 200,
+      "errors": 22,
+      "aces": 21,
+      "error_rate": 0.11,
+      "ace_rate": 0.105
+    },
+    {
+      "unit": "Boilermaker",
+      "serves": 53,
+      "errors": 16,
+      "aces": 7,
+      "error_rate": 0.302,
+      "ace_rate": 0.132
+    },
+    {
+      "unit": "Bear Classic",
+      "serves": 21,
+      "errors": 9,
+      "aces": 3,
+      "error_rate": 0.429,
+      "ace_rate": 0.143
+    },
+    {
+      "unit": "Cougar Clash",
+      "serves": 57,
+      "errors": 13,
+      "aces": 4,
+      "error_rate": 0.228,
+      "ace_rate": 0.07
+    },
+    {
+      "unit": "Billiken Bash",
+      "serves": 73,
+      "errors": 10,
+      "aces": 10,
+      "error_rate": 0.137,
+      "ace_rate": 0.137
+    }
+  ],
+  "errors_p_change_spring_to_fall": 0.9621297710134639,
+  "errors_p_change_after_october": 0.7808090381723783,
+  "errors_p_both": 0.7694066525779344,
+  "errors_p_number_of_changepoints": {
+    "0": 0.02439425377853504,
+    "1": 0.1551838746898321,
+    "2": 0.8204218715316323
+  },
+  "errors_p_change_at_boundary": {
+    "spring 2026 -> Boilermaker": 0.9621297710134639,
+    "Boilermaker -> Bear Classic": 0.052919243553693866,
+    "Bear Classic -> Cougar Clash": 0.42914985403074823,
+    "Cougar Clash -> Billiken Bash": 0.35182874915519063
+  },
+  "errors_best": [
+    {
+      "split": "spring 2026 | Boilermaker+Bear Classic | Cougar Clash+Billiken Bash",
+      "rates": "11.0% | 33.8% | 17.7%",
+      "posterior": 0.42120555975163826,
+      "bic": 53.624872244968486
+    },
+    {
+      "split": "spring 2026 | Boilermaker+Bear Classic+Cougar Clash | Billiken Bash",
+      "rates": "11.0% | 29.0% | 13.7%",
+      "posterior": 0.34820109282629613,
+      "bic": 53.72661213358205
+    },
+    {
+      "split": "spring 2026 | Boilermaker+Bear Classic+Cougar Clash+Billiken Bash",
+      "rates": "11.0% | 23.5%",
+      "posterior": 0.15143173472903168,
+      "bic": 48.22432272164509
+    }
+  ],
+  "errors_best_bic": [
+    {
+      "split": "spring 2026+Boilermaker+Bear Classic+Cougar Clash+Billiken Bash",
+      "rates": "17.3%",
+      "bic": 47.52447621609217
+    }
+  ],
+  "aces_p_number_of_changepoints": {
+    "0": 0.8976942215012204,
+    "1": 0.08839808298002887,
+    "2": 0.013907695518753913
+  },
+  "aces_best": [
+    {
+      "split": "spring 2026+Boilermaker+Bear Classic+Cougar Clash+Billiken Bash",
+      "rates": "11.1%",
+      "posterior": 0.8976942215012204
+    },
+    {
+      "split": "spring 2026+Boilermaker+Bear Classic+Cougar Clash | Billiken Bash",
+      "rates": "10.6% | 13.7%",
+      "posterior": 0.03222054312611197
+    }
+  ]
+}

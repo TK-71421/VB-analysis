@@ -1,0 +1,61 @@
+{
+  "sets": 47,
+  "mean_rallies": 40.744680851063826,
+  "models": {
+    "upstream": {
+      "divergences": 0,
+      "r_hat_max": 1.0011420525083221,
+      "ess_bulk_min": 5143.346268873953,
+      "elpd": -112.58287111569481,
+      "se": 2.0853193746435736,
+      "p_loo": 3.3630424085612582,
+      "max_k": 0.4667312038257482
+    },
+    "full": {
+      "divergences": 0,
+      "r_hat_max": 1.0010848526455662,
+      "ess_bulk_min": 5304.305131674605,
+      "elpd": -107.65511871306576,
+      "se": 1.2263512315647382,
+      "p_loo": 2.4210567300291506,
+      "max_k": 0.4844518779857344
+    }
+  },
+  "corr": {
+    "pass_avg": {
+      "pass_avg": 1.0,
+      "in_sys": 0.354,
+      "ace_rate": -0.031,
+      "serr_rate": 0.109,
+      "hit_eff": 0.268
+    },
+    "in_sys": {
+      "pass_avg": 0.354,
+      "in_sys": 1.0,
+      "ace_rate": -0.096,
+      "serr_rate": 0.118,
+      "hit_eff": 0.188
+    },
+    "ace_rate": {
+      "pass_avg": -0.031,
+      "in_sys": -0.096,
+      "ace_rate": 1.0,
+      "serr_rate": 0.081,
+      "hit_eff": 0.175
+    },
+    "serr_rate": {
+      "pass_avg": 0.109,
+      "in_sys": 0.118,
+      "ace_rate": 0.081,
+      "serr_rate": 1.0,
+      "hit_eff": -0.136
+    },
+    "hit_eff": {
+      "pass_avg": 0.268,
+      "in_sys": 0.188,
+      "ace_rate": 0.175,
+      "serr_rate": -0.136,
+      "hit_eff": 1.0
+    }
+  }
+}

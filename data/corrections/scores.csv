@@ -3,3 +3,9 @@ boilermaker_2026,IU A,1,15,25,from film 2026-11-18
 boilermaker_2026,Hope,2,25,18,from film 2026-11-18
 boilermaker_2026,Farris,2,21,25,from film 2026-11-18; charted 22-23 and the extra/missing rallies cannot be localized
 bear_2026,Maryville,2,25,17,scoreboard not visible on film; assumed set ended at 25
+cougar_2026,SLU B Pool,2,25,17,inferred 2026-12-11: we won (1st overall); final point missing from chart was won on our serve
+billiken_2026,SIUE B,1,25,17,inferred 2026-12-11: we won; chart stopped while receiving in R2 (see rallies.csv)
+billiken_2026,Indiana State A,1,25,15,inferred 2026-12-11: we won; chart stopped while serving in R2 (see rallies.csv)
+billiken_2026,MOST A,1,19,25,inferred 2026-12-11: lost (match won 2-1 so set 1 was the lost set); chart stopped while receiving in R2
+billiken_2026,SLU A,1,25,22,inferred 2026-12-11: we won; chart stopped while serving in R2 (see rallies.csv)
+cougar_2026,SLU A,3,16,14,"confirmed 2026-12-11: won 16-14 (semifinal, before SIUE A in the final)"

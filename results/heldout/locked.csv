@@ -1,0 +1,19 @@
+scope,horizon,rotation,rallies_pred,rallies_obs,rate,in50,in80
+Billiken Bash (14 Nov),per 10 sets,1 (Setter),36,44,0.6818181818181818,True,True
+Billiken Bash (14 Nov),per 10 sets,2 (OH 1),30,46,0.5869565217391305,False,True
+Billiken Bash (14 Nov),per 10 sets,3 (MB 1),28,36,0.7222222222222222,True,True
+Billiken Bash (14 Nov),per 10 sets,4 (OP),30,33,0.696969696969697,True,True
+Billiken Bash (14 Nov),per 10 sets,5 (OH 2),28,34,0.6470588235294118,True,True
+Billiken Bash (14 Nov),per 10 sets,6 (MB 2),36,43,0.6046511627906976,True,True
+Cougar Clash (7 Nov),per 10 sets,1 (Setter),36,42,0.7142857142857143,True,True
+Cougar Clash (7 Nov),per 10 sets,2 (OH 1),30,43,0.627906976744186,False,True
+Cougar Clash (7 Nov),per 10 sets,3 (MB 1),28,48,0.5208333333333334,False,False
+Cougar Clash (7 Nov),per 10 sets,4 (OP),30,30,0.7333333333333333,True,True
+Cougar Clash (7 Nov),per 10 sets,5 (OH 2),28,27,0.7777777777777778,False,True
+Cougar Clash (7 Nov),per 10 sets,6 (MB 2),36,36,0.6944444444444444,True,True
+both tournaments,per 20 sets,1 (Setter),71,86,0.6976744186046512,True,True
+both tournaments,per 20 sets,2 (OH 1),59,89,0.6067415730337079,False,True
+both tournaments,per 20 sets,3 (MB 1),55,84,0.6071428571428571,False,True
+both tournaments,per 20 sets,4 (OP),59,63,0.7142857142857143,False,True
+both tournaments,per 20 sets,5 (OH 2),55,61,0.7049180327868853,True,True
+both tournaments,per 20 sets,6 (MB 2),71,79,0.6455696202531646,True,True

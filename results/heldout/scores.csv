@@ -1,0 +1,5 @@
+model,lpd,cells
+no pooling (raw splits),-168.63234775387275,156
+complete pooling (one rate),-162.18849833596255,156
+"hierarchical, new opponent",-162.4588997963581,156
+"hierarchical, average opponent",-163.00157259870633,156

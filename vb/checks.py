@@ -24,6 +24,15 @@ def _sum(frames):
     return pd.concat(frames).groupby(level=0).sum() if frames else pd.DataFrame()
 
 
+def _parts(groups, match):
+    """Units a per-match totals sheet covers: the match of that name or, if there is
+    none, every match named '<name> ...' (e.g. 'SLU B' = 'SLU B Pool' + 'SLU B Bracket',
+    the same opponent played twice in one tournament)."""
+    if match in groups:
+        return groups[match]
+    return [u for m, us in groups.items() if m.startswith(match + ' ') for u in us]
+
+
 def totals_sheets(tid, raw):
     """The workbooks carry their own totals sheets; they must equal the sum of the units."""
     out = []
@@ -39,7 +48,7 @@ def totals_sheets(tid, raw):
             parts = [w for m, ws in by_match.items() if m != skip for w in ws]
         else:
             match = name[:-len(' stat totals')].strip()
-            parts = by_match.get(match, [])
+            parts = _parts(by_match, match)
         d = _diff(wide, _sum(parts))
         if d:
             out.append(issue('totals_sheet_mismatch', tid, detail=f'{name}: {d}'))
@@ -53,7 +62,7 @@ def totals_sheets(tid, raw):
         if name.lower().startswith('tournament'):
             parts = [v for vs in by_match_so.values() for v in vs]
         else:
-            parts = by_match_so.get(name[:-len(' sideout totals')].strip(), [])
+            parts = _parts(by_match_so, name[:-len(' sideout totals')].strip())
         expected = sum(p.to_numpy() for p in parts)
         if not np.array_equal(vals.to_numpy(), expected):
             out.append(issue('totals_sheet_mismatch', tid, detail=f'{name}: sideout totals differ'))

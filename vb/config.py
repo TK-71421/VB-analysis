@@ -28,8 +28,15 @@ TOURNAMENTS = {
         dict(id='boilermaker_2026', name='Boilermaker Classic', season='fall-2026', layout='set'),
     'Bear Classic Stats 26-27.xlsx':
         dict(id='bear_2026', name='Bear Classic', season='fall-2026', layout='set'),
+    '2026 Cougar Clash.xlsx':
+        dict(id='cougar_2026', name='Cougar Clash (SIUE)', season='fall-2026', layout='set'),
+    'Billikin Bash 2026 Stats.xlsx':
+        dict(id='billiken_2026', name='Billiken Bash (SLU)', season='fall-2026', layout='set'),
     'Season Stats.xlsx':
         dict(id='season_stats', name='Season Stats', season='fall-2026', layout='derived'),
+    'Season Stats_latest.xlsx':
+        dict(id='season_stats_latest', name='Season Stats (all fall tournaments)',
+             season='fall-2026', layout='derived'),
 }
 
 # (tournament id, match) -> reason. Dropped from the tidy tables, logged in validation.csv.

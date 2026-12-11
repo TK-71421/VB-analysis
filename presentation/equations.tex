@@ -1,0 +1,197 @@
+% Copy-paste LaTeX for the presentation.
+%
+% Each block between "BEGIN" and "END" is self-contained display math using only
+% amsmath. Paste the part inside \[ ... \] into Beamer, Overleaf, Google Slides add-ons
+% (e.g. Auto-LaTeX), or PowerPoint's equation editor in LaTeX mode. PowerPoint does not
+% understand \operatorname, \text inside subscripts, or \mathbf{1}; the rendered PNGs in
+% presentation/figs/eq/ are the fallback (insert as images).
+%
+% Build:  pdflatex equations.tex   -> one page per block
+%         pdftoppm -png -r 300 equations.pdf figs/eq/eq   -> figs/eq/eq-XX.png
+\documentclass[border=6pt,varwidth=21cm,multi=eqblock]{standalone}
+\usepackage{amsmath,amssymb}
+\newenvironment{eqblock}{}{}
+\begin{document}
+
+% ---- BEGIN 01 likelihood -------------------------------------------------------
+\begin{eqblock}
+\[
+y_{s,r} \sim \text{Binomial}\!\left(n_{s,r},\; p_{s,r}\right)
+\]
+\end{eqblock}
+% ---- END 01 --------------------------------------------------------------------
+
+% ---- BEGIN 02 linear predictor -------------------------------------------------
+\begin{eqblock}
+\[
+\log\frac{p_{s,r}}{1-p_{s,r}} \;=\; \mu \;+\; a_r \;+\; b_{o(s)} \;+\; c\,x_s
+\]
+\end{eqblock}
+% ---- END 02 --------------------------------------------------------------------
+
+% ---- BEGIN 03 symbol key (put next to 01-02) ------------------------------------
+\begin{eqblock}
+\small
+\begin{tabular}{ll}
+$y_{s,r}$ & sideouts won by rotation $r$ in set $s$ \\
+$n_{s,r}$ & serve-receive rallies played by rotation $r$ in set $s$ \\
+$\mu$ & team baseline (log-odds of siding out) \\
+$a_r$ & rotation $r$'s offset from the baseline \\
+$b_{o(s)}$ & offset for the opponent in set $s$ \\
+$x_s$ & $1$ if someone other than me set set $s$, else $0$ \\
+$c$ & effect of the other setter
+\end{tabular}
+\end{eqblock}
+% ---- END 03 --------------------------------------------------------------------
+
+% ---- BEGIN 04 priors ------------------------------------------------------------
+\begin{eqblock}
+\[
+\begin{aligned}
+a_r &\sim \mathcal{N}\!\left(0,\, \sigma_{\text{rot}}^2\right), \quad r = 1,\dots,6
+  & \sigma_{\text{rot}} &\sim \text{Half-Normal}(0.5) \\
+b_o &\sim \mathcal{N}\!\left(0,\, \sigma_{\text{opp}}^2\right), \quad o = 1,\dots,9
+  & \sigma_{\text{opp}} &\sim \text{Half-Normal}(0.5) \\
+\mu &\sim \mathcal{N}\!\left(0.5,\, 0.5^2\right)
+  & c &\sim \mathcal{N}\!\left(0,\, 0.5^2\right)
+\end{aligned}
+\]
+\end{eqblock}
+% ---- END 04 --------------------------------------------------------------------
+
+% ---- BEGIN 05 full model, one block (alternative to 01 + 02 + 04) ---------------
+\begin{eqblock}
+\[
+\begin{aligned}
+y_{s,r} &\sim \text{Binomial}(n_{s,r},\, p_{s,r}) \\
+\log\tfrac{p_{s,r}}{1-p_{s,r}} &= \mu + a_r + b_{o(s)} + c\,x_s \\
+a_r \sim \mathcal{N}(0, \sigma_{\text{rot}}^2), \quad
+b_o &\sim \mathcal{N}(0, \sigma_{\text{opp}}^2), \quad
+\sigma_{\text{rot}}, \sigma_{\text{opp}} \sim \text{Half-Normal}(0.5)
+\end{aligned}
+\]
+\end{eqblock}
+% ---- END 05 --------------------------------------------------------------------
+
+% ---- BEGIN 06 Bayes' rule --------------------------------------------------------
+\begin{eqblock}
+\[
+\underbrace{p(\theta \mid y)}_{\text{posterior}}
+\;\propto\;
+\underbrace{p(y \mid \theta)}_{\text{likelihood}}\;
+\underbrace{p(\theta)}_{\text{prior}}
+\]
+\end{eqblock}
+% ---- END 06 --------------------------------------------------------------------
+
+% ---- BEGIN 07 rotation sideout rate (the quantity we report) --------------------
+\begin{eqblock}
+\[
+\theta_r \;=\; \frac{1}{1 + e^{-(\mu + a_r)}}
+\qquad \text{(sideout rate of rotation } r \text{ vs.\ an average opponent, me setting)}
+\]
+\end{eqblock}
+% ---- END 07 --------------------------------------------------------------------
+
+% ---- BEGIN 08 probability a rotation is the weakest ------------------------------
+\begin{eqblock}
+\[
+\Pr\!\left(r \text{ is weakest} \mid y\right)
+\;\approx\;
+\frac{1}{S}\sum_{t=1}^{S} \mathbf{1}\!\left[\, \theta_r^{(t)} = \min_{k} \theta_k^{(t)} \right]
+\qquad (S = 8000 \text{ posterior draws})
+\]
+\end{eqblock}
+% ---- END 08 --------------------------------------------------------------------
+
+% ---- BEGIN 09 credible interval ------------------------------------------------
+\begin{eqblock}
+\[
+\Pr\!\left(L_r \le \theta_r \le U_r \mid y\right) = 0.80,
+\qquad L_r, U_r = \text{10th and 90th percentiles of the draws } \theta_r^{(t)}
+\]
+\end{eqblock}
+% ---- END 09 --------------------------------------------------------------------
+
+% ---- BEGIN 10 shrinkage (approximate weight on a rotation's own data) -----------
+\begin{eqblock}
+\[
+\hat a_r^{\,\text{post}} \;\approx\; w_r\, \hat a_r^{\,\text{raw}},
+\qquad
+w_r = \frac{n_r\, \bar p\,(1-\bar p)}{n_r\, \bar p\,(1-\bar p) \;+\; 1/\sigma_{\text{rot}}^2}
+\]
+\end{eqblock}
+% ---- END 10 --------------------------------------------------------------------
+
+% ---- BEGIN 11 stopping rule / likelihood principle ------------------------------
+\begin{eqblock}
+\[
+\begin{aligned}
+\text{fixed } n \text{ (binomial):} \quad & \binom{n}{y}\, p^{y}(1-p)^{n-y} \\
+\text{receive until } y \text{ sideouts (negative binomial):} \quad & \binom{n-1}{y-1}\, p^{y}(1-p)^{n-y} \\[2pt]
+\text{both} \;\propto\; p^{y}(1-p)^{n-y}
+  \;\;\Rightarrow\;\; & \text{same posterior for } p
+\end{aligned}
+\]
+\end{eqblock}
+% ---- END 11 --------------------------------------------------------------------
+
+% ---- BEGIN 12 posterior predictive ---------------------------------------------
+\begin{eqblock}
+\[
+p\!\left(y^{\text{rep}} \mid y\right) \;=\; \int p\!\left(y^{\text{rep}} \mid \theta\right)\, p(\theta \mid y)\, d\theta
+\]
+\end{eqblock}
+% ---- END 12 --------------------------------------------------------------------
+
+% ---- BEGIN 13 null ("identical rotations") simulation --------------------------
+\begin{eqblock}
+\[
+\tilde y_r \sim \text{Binomial}(n_r,\, \bar p), \quad \bar p = \tfrac{268}{390} = 0.69,
+\qquad
+\Pr\!\Big(\max_r \tfrac{\tilde y_r}{n_r} - \min_r \tfrac{\tilde y_r}{n_r} \;\ge\; 0.16\Big) \approx 0.35
+\]
+\end{eqblock}
+% ---- END 13 --------------------------------------------------------------------
+
+% ---- BEGIN 14 BIC ---------------------------------------------------------------
+\begin{eqblock}
+\[
+\text{BIC} = k \ln N \;-\; 2 \ln \hat L,
+\qquad
+\begin{array}{lccc}
+ & k & \ln \hat L & \text{BIC} \\ \hline
+\text{one shared rate} & 1 & -132.6 & \mathbf{271.2} \\
+\text{six separate rates} & 6 & -129.6 & 295.0
+\end{array}
+\qquad (N = 390 \text{ rallies})
+\]
+\end{eqblock}
+% ---- END 14 --------------------------------------------------------------------
+
+% ---- BEGIN 15 held-out prediction ----------------------------------------------
+\begin{eqblock}
+\[
+\tilde y_r \sim \text{Binomial}\!\Big(\tilde n_r,\; \frac{1}{1+e^{-(\mu + a_r + \tilde b)}}\Big),
+\qquad \tilde b \sim \mathcal{N}(0, \sigma_{\text{opp}}^2) \;\;\text{(a new opponent)}
+\]
+\end{eqblock}
+% ---- END 15 --------------------------------------------------------------------
+
+% ---- BEGIN 16 rotation-flow checksum (data-cleaning slide) ----------------------
+\begin{eqblock}
+\[
+d_r \;=\; \underbrace{\ell^{\text{serve}}_r}_{\text{points lost on serve}}
+\;-\; \underbrace{w^{\text{receive}}_r}_{\text{sideouts won}}
+\;\in\; \{-1,\, 0,\, +1\},
+\qquad
+\begin{cases}
+-1 & \text{set started on receive in } r \\
++1 & \text{set ended on a lost point in } r \\
+\;\;0 & \text{otherwise}
+\end{cases}
+\]
+\end{eqblock}
+% ---- END 16 --------------------------------------------------------------------
+
+\end{document}

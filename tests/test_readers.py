@@ -65,3 +65,17 @@ def test_final_score_from_corrections():
     assert 'incomplete_score' in found(None)
     assert found((25, 18)) == {'uncharted_rallies'}
     assert 'bad_final_score' in found((24, 18))
+
+
+def test_rows_below_total_are_notes_not_players():
+    import datetime
+    df = sheet([('Tengis', zeros(Kills=1)), ('Total', zeros(Kills=1)),
+                (datetime.time(11, 42), zeros())])
+    wide, notes = parse_player_sheet(df, C.MATCH_COLUMNS, 'test')
+    assert list(wide.index) == ['Tengis'] and notes == ['11:42:00']
+
+
+def test_totals_sheet_covers_same_opponent_played_twice():
+    groups = {'SLU B Pool': [1], 'SLU B Bracket': [2, 3], 'SLU A': [4]}
+    assert sorted(checks._parts(groups, 'SLU B')) == [1, 2, 3]
+    assert checks._parts(groups, 'SLU A') == [4]

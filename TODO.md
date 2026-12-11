@@ -1,11 +1,53 @@
 # TODO
 
-Status as of 2026-11-18. `python -m vb.ingest` regenerates `data/tidy/validation.csv`,
+Status as of 2026-12-11. `python -m vb.ingest` regenerates `data/tidy/validation.csv`,
 which is the live list of data-quality flags; this file records what to do about them.
 Fixes from film go in `data/corrections/` (see README), never in the raw workbooks.
 
 **Deadlines:** status report 24 Nov (2 pages), final report 14 Dec (4 pages),
 presentation last week of class. Proposal submitted 9 Nov.
+
+## Session handoff, 11 Dec 2026 (read first)
+
+**Final report (4 pages) due Mon 14 Dec.** Not started. Write it as LaTeX in `final/`,
+same style as `status/status.tex`. Weave the professor's presentation comments into the
+sections (no separate section): marginal distributions -> Results (`results/q1_all/marginals.png`);
+"how do you deal with the opponent parameter at prediction time" -> held-out section
+(new b ~ N(0, sigma_opp^2) per match per draw vs b = 0; both calibrate, see
+`results/heldout/`); "excellent mixing" -> Methods diagnostics (R-hat, ESS, and the
+38 -> 0 divergences fix via target_accept 0.99 on the all-data fit).
+
+**Proposed report contents** (awaiting the author's OK): Q1 on all fall data, held-out
+calibration of the locked 27 Nov predictions, stopping rule, serving changepoint, Q3 in
+full; Q4 as one limitations paragraph; Q2 only if the NCAA table gets filled in.
+Open question to the author: fill `data/external/ncaa_setters.csv` for Q2, or drop Q2?
+
+**Data state.** Cougar Clash (7 Nov) and Billiken Bash (14 Nov) ingested; 47 fall sets,
+852 sideout rallies. Season Stats_latest cross-checks against the pipeline. Six
+incomplete November sets completed by inference (`data/corrections/`). Cougar SLU B pool
+set 1 was played and lost but never charted: missing not at random, biases sideout up
+slightly (~20 of 850 rallies); mention in the report with a sensitivity note.
+
+**Analyses, all done; numbers in each `results/*/summary.json`:**
+- `analysis/q1_sideout.py --data all` -> results/q1_all (results/q1 is the locked
+  27 Nov fit; do not refit it). No rotation identifiable as weakest; sigma_rot 0.21 -> 0.10.
+- `analysis/heldout.py` -> results/heldout. Locked 80% intervals 11/12 and 6/6;
+  rank order of rotations did not hold up (Spearman -0.37); hierarchical ~ complete
+  pooling > no pooling on log score.
+- `analysis/marginals.py` -> results/q1_all/marginals.png (professor comment 1).
+- `analysis/stopping_rule.py` -> results/stopping_rule (posteriors identical,
+  p-values differ; simulation shows little bias).
+- `analysis/changepoint.py` -> results/changepoint (service errors: 11% spring |
+  34% Boilermaker+Bear | 18% Nov; aces constant).
+- `analysis/q3_hitters.py` -> results/q3 (usage tracks in-system efficiency loosely,
+  rho 0.45, P>0 0.90; Titus ~.39 in system once his OOS load is removed; Ben most-used
+  in system but lower; reallocation worth <1 point per 100 in-system sets).
+- `analysis/q4_point_value.py` -> results/q4. Shaky: values a service error at 0.06-0.26
+  points/set per 5 pp when the accounting value is ~1 (aggression/opponent confounding).
+- `analysis/q2_ncaa.py` -> framework only; `--demo` output in results/q2/demo is FAKE data.
+
+**Uncommitted:** everything since 3af4a02 (pipeline changes, corrections, analysis
+scripts, results, TODO). `data/raw/` is deliberately never committed.
 
 ## Findings so far
 
@@ -47,6 +89,17 @@ presentation last week of class. Proposal submitted 9 Nov.
 
 ## Data-quality flags to resolve
 
+- [ ] **Re-chart Cougar Clash SLU B pool set 1** (played and lost, never charted: the
+      charter skipped it because it was a bad loss). Only the rotation sideout sheet is
+      needed for Q1. Until then it is a known outcome-dependent omission (biases rates
+      slightly upward); the final report states this and runs a sensitivity check.
+- [ ] **Cougar Clash SLU A set 1 / set 2 player sheets look swapped** (serves charted
+      24 vs 20 serve rallies in set 1, 20 vs 25 in set 2; swapping fixes both). Affects
+      player stats (Q2/Q3) only, not the rotation sideout data. Check against film.
+- [x] **Six incomplete sets in the Nov tournaments** (2026-12-11). Final scores and the
+      missing rallies inferred from rotation flow (chart stopped before each set's final
+      rallies); SLU A set 3 at Cougar Clash confirmed 16-14. In `data/corrections/`.
+
 - [x] **Rotation-flow breaks**: IU A 1 (missing R1 sideout + final point lost on receive,
       confirmed from film) and Hope 2 (one R1 serve point recorded as lost, actually won;
       inferred as the only single-rally fix). Both in `data/corrections/rallies.csv`.
@@ -68,14 +121,18 @@ presentation last week of class. Proposal submitted 9 Nov.
 
 ## Next steps
 
-- [ ] Fit a first hierarchical sideout model (Q1), using the corrected tables, for
+- [x] Fit a first hierarchical sideout model (Q1), using the corrected tables, for
       the 24 Nov status report.
+- [x] Q3 hitter model (`analysis/q3_hitters.py`, results/q3).
+- [x] Q4 point-value framework (`analysis/q4_point_value.py`, results/q4). Shaky: it
+      values a service error at ~0.06-0.26 points when the accounting value is ~1.
 - [ ] **Pre-registration missed 7 Nov / 14 Nov.** Fit on Boilermaker + Bear only and
       commit timestamped predictions *before opening* the 7 Nov / 14 Nov workbooks;
       they can still serve as a held-out calibration test if not yet looked at.
       Otherwise pre-register for the first spring 2027 tournament.
-- [ ] Scrape NCAA box scores (Sidearm sites; per-player serve/reception attempts
-      and play-by-play) for setter reference distributions (Q2).
+- [ ] Q2: fill `data/external/ncaa_setters.csv` (setter season totals from
+      stats.ncaa.org: sets, assists, aces, service errors, digs; D1 and D3), then
+      `python -m analysis.q2_ncaa`. The code runs (`--demo` uses fake data).
 - [ ] Add the 7 Nov and 14 Nov tournaments (register in `TOURNAMENTS`, add setters
       to `data/corrections/setters.csv`; the ingest warns on any set without one);
       spring 2027 tournaments later.
