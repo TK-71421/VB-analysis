@@ -7,10 +7,11 @@ Fixes from film go in `data/corrections/` (see README), never in the raw workboo
 **Deadlines:** status report 24 Nov (2 pages), final report 14 Dec (4 pages),
 presentation last week of class. Proposal submitted 9 Nov.
 
-## Session handoff, 12 Dec 2026 (read first)
+## Session handoff, 13 Dec 2026 (read first)
 
-**Final report (4 pages) due Mon 14 Dec. Draft done** and pushed: `final/final.tex`
--> `final/final.pdf` (exactly 4 pages; ~1/3 of page 4 free). Figures: `python -m
+**Final report (4 pages) due Mon 14 Dec. Final draft reviewed** (13 Dec): `final/final.tex`
+-> `final/final.pdf`, 10pt / 0.75in in the author's preferred report style (title block,
+numbered subsections), exactly 4 pages with no room to spare. Figures: `python -m
 final.figures` plus results/q1_all/marginals, results/heldout/locked_vs_observed,
 results/q3/hitters. The professor's comments are woven in (marginals -> Results; opponent
 at prediction time -> held-out paragraph; mixing -> Methods).
@@ -19,7 +20,7 @@ at prediction time -> held-out paragraph; mixing -> Methods).
 - [x] SLU B pool set 1 quote: removed. The set was never filmed (13 Dec), so the report now
       says it cannot be charted and bounds its effect (67.1% -> 66.8% at worst).
 - [x] Naming teammates in Q3: fine (author's call, 13 Dec).
-- [ ] Final proofread (author) and submit by Mon 14 Dec.
+- [x] Final review done (13 Dec). Submit `final/final.pdf` by Mon 14 Dec.
 
 **Q2 data** (`data/external/ncaa_setters.csv`, source URL per row): Thelle (Hawaii
 2021-23, plain HTML), Rowan (UCLA 2026, stats PDF), Nikolov (LBSU 2025, game-log total
@@ -53,6 +54,44 @@ slightly (~20 of 850 rallies); mention in the report with a sensitivity note.
 
 **Uncommitted:** everything since 3af4a02 (pipeline changes, corrections, analysis
 scripts, results, TODO). `data/raw/` is deliberately never committed.
+
+## After the course: future work (from the report and the 13 Dec review)
+
+**Charting additions** (ask the charter; the one change that unlocks most questions):
+- [ ] A **rally ID on every event**, so the sideout and player tables can be joined. Per
+      rally: rotation and serve/receive; server, serve type (float/topspin) and serve
+      rating; passer and pass rating; setter and who was set; attacker and result
+      (kill/error/in play); block/dig involvement; how the rally ended and who ended it;
+      score at the start of the rally.
+- [ ] Minimum version if a full log is too much: rally number + rotation on every attack
+      and serve row.
+
+**Questions this would answer:**
+- [ ] Which hitter is most efficient **by rotation**? Hierarchical hitter x rotation model
+      (cells are small, so partial pooling is essential). Also gives kills split in/out
+      of system directly, removing Q3's mixture likelihood.
+- [ ] What should we drill most? Model the rally as serve -> pass -> set -> attack; estimate
+      e.g. how much +1 pass grade raises P(sideout), weighted by how often each failure
+      happens, to rank practice priorities.
+- [ ] Which controllable metric matters most for winning (largest effect size)? Do it at the
+      rally level (P(win rally | pass grade), P(win rally | serve type)), then roll up to
+      points per set. Replaces the confounded set-level Q4 regression.
+
+**Modelling ideas:**
+- [ ] **Opponent-strength prior from last season's nationals finish:**
+      b_o ~ N(gamma * strength_o, sigma^2), gamma learned, prior widened for roster
+      turnover, with a division offset (we play across divisions; we are WashU-STL in D-II).
+      Standings: https://results.advancedeventsystems.com/event/MjAyNl9OQ1ZGX0NoYW1waW9uc2hpcHM1/divisions/-50010/standings
+      (JavaScript page: save it from a browser, like the Nikolov page, then parse). Expect
+      modest gains for Q1 (sigma_opp ~ 0.13) but better predictions for new opponents.
+- [ ] Serve aggression as a decision problem: needs serve type + rally outcome per serve;
+      find the error rate at which aggression pays (gap to Nikolov is aces, not errors).
+- [ ] Bayesian experimental design: which extra measurement most reduces posterior
+      uncertainty?
+- [ ] Scale up Q2: scrape NCAA setter stats (Hawaii-style pages are plain HTML; UCLA/LBSU
+      need a stats PDF or a browser-saved page) for a real population, with play-by-play
+      to recover serve counts.
+- [ ] Re-rate 20-30 charting calls to measure agreement with the charter.
 
 ## Findings so far
 
