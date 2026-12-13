@@ -1,43 +1,41 @@
-"""Q2 (framework): how does my game compare with NCAA setters?
+"""Q2: how does my game compare with the NCAA setters I model my play on?
 
-    python -m analysis.q2_ncaa                # needs data/external/ncaa_setters.csv
-    python -m analysis.q2_ncaa --demo         # synthetic NCAA table, to test the code
+    python -m analysis.q2_ncaa
 
-NCAA box scores report per-player season totals and sets played, not serve attempts,
-so the comparison is per set: assists, aces, service errors and digs per set.
+Data: data/external/ncaa_setters.csv, one row per setter-season, copied by hand from
+official team stats pages (URL in `source`). NCAA box scores report season totals and
+sets played but not serve or set attempts, so every comparison is per set.
 
-Data needed (entered by hand from stats.ncaa.org team pages, one row per setter-season):
-    data/external/ncaa_setters.csv:  player, team, division, season, sets, assists, aces,
-                                      service_errors, digs
-A template with the header only is written if the file is missing.
+With a handful of named setters there is no population to model, so each setter-season
+(and me) gets its own rate. For a count y over s sets, y ~ Poisson(lambda * s) and the
+Jeffreys prior lambda ~ Gamma(1/2, 0) give the exact posterior Gamma(y + 1/2, s): no MCMC.
+Reported per metric: my posterior rate and P(my rate > theirs). Hitting percentage uses
+(kills, errors, other) ~ Multinomial(attempts, .) with a Dirichlet(1/2) prior.
 
-Model, per metric and per division:
-    NCAA setter i:  count_i ~ Poisson(lambda_i * sets_i),  lambda_i ~ Gamma(a, a / m)
-    me:             count   ~ Poisson(lambda_me * sets),   lambda_me ~ Gamma(0.5, 0.5 / m_prior)
-(a, m) get weak priors (m ~ LogNormal(log mean rate, 1), a ~ Gamma(2, 0.2)), so the
-population distribution of setter rates is learned with its uncertainty. Reported:
-P(lambda_me > population median) and the posterior of my percentile in the population.
-My rates use fall 2026 sets I set (sets.setter == 'Tengis'); every fall set was charted.
+My rates use the fall 2026 sets I set (`sets.setter == 'Tengis'`).
+Caveats for the write-up: club opponents are weaker (inflating my aces, deflating
+errors); my team's rallies per set differ from an NCAA program's; each NCAA row is one
+season of one player. Read as a reference point for my playing style, not a grade.
 
-Caveats for the write-up: club opponents are weaker than NCAA opponents, which inflates
-my aces and assists per set and deflates errors; "per set" depends on rallies per set,
-which is similar (sets to 25) but not identical. Read as a reference point, not a grade.
+Writes results/q2/{rates.csv, comparison.csv, summary.json, setters.png/pdf}.
 """
-import argparse
 import json
 
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-import pymc as pm
-from scipy import stats
 
 from vb import config as C
 
 EXT = C.ROOT / 'data' / 'external' / 'ncaa_setters.csv'
 OUT = C.ROOT / 'results' / 'q2'
 SEED = 5105
-METRICS = ['assists', 'aces', 'service_errors', 'digs']
-COLS = ['player', 'team', 'division', 'season', 'sets'] + METRICS
+D = 20_000
+PER_SET = ['assists', 'aces', 'service_errors', 'digs']
+LABEL = dict(assists='assists / set', aces='aces / set', service_errors='service errors / set',
+             digs='digs / set', hit_pct='hitting pct')
 
 
 def mine():
@@ -45,80 +43,68 @@ def mine():
     s = pd.read_csv(C.TIDY / 'sets.csv')
     s = s[(s.season == 'fall-2026') & (s.setter == 'Tengis')]
     p = p.merge(s[['tournament', 'match', 'set']], on=['tournament', 'match', 'set'])
-    p = p[(p.player == 'Tengis') & p.metric.isin(METRICS)]
-    out = p.groupby('metric').value.sum().reindex(METRICS).fillna(0).astype(int).to_dict()
-    out['sets'] = len(s)
+    q = p[p.player == 'Tengis'].groupby('metric').value.sum()
+    return dict(player='Tengis (club)', season='fall 2026', sets=len(s),
+                assists=int(q.assists), aces=int(q.aces), service_errors=int(q.service_errors),
+                digs=int(q.digs), kills=int(q.kills), attack_errors=int(q.attack_errors),
+                attempts=int(q.att_total))
+
+
+def draws(r, rng):
+    out = {m: rng.gamma(r[m] + 0.5, 1 / r['sets'], D) for m in PER_SET}
+    k, e = r['kills'], r['attack_errors']
+    pk = rng.dirichlet([k + .5, e + .5, r['attempts'] - k - e + .5], D)
+    out['hit_pct'] = pk[:, 0] - pk[:, 1]
+    out['ace_error'] = out['aces'] / out['service_errors']
     return out
 
 
-def demo_table(rng):
-    """Synthetic NCAA setters (clearly fake) so the pipeline can be exercised."""
-    rows = []
-    for div, n, means in (('D1', 25, dict(assists=10.0, aces=0.30, service_errors=0.55, digs=1.6)),
-                          ('D3', 25, dict(assists=9.0, aces=0.35, service_errors=0.60, digs=1.8))):
-        for i in range(n):
-            sets = int(rng.integers(60, 110))
-            r = {k: rng.gamma(8, v / 8) for k, v in means.items()}
-            rows.append(dict(player=f'demo{div}_{i}', team='DEMO', division=div, season='demo',
-                             sets=sets, **{k: int(rng.poisson(r[k] * sets)) for k in METRICS}))
-    return pd.DataFrame(rows)
-
-
-def fit_metric(counts, sets, my_count, my_sets):
-    rate = counts.sum() / sets.sum()
-    with pm.Model():
-        m = pm.LogNormal('m', np.log(rate), 1)
-        a = pm.Gamma('a', 2, 0.2)
-        lam = pm.Gamma('lam', a, a / m, shape=len(counts))
-        pm.Poisson('y', lam * sets, observed=counts)
-        lam_me = pm.Gamma('lam_me', 0.5, 0.5 / rate)
-        pm.Poisson('y_me', lam_me * my_sets, observed=my_count)
-        idata = pm.sample(1000, tune=1000, chains=4, cores=1, target_accept=0.95,
-                          random_seed=SEED, progressbar=False)
-    po = idata.posterior
-    m_, a_, me = (np.asarray(po[v]).ravel() for v in ('m', 'a', 'lam_me'))
-    median = stats.gamma.ppf(0.5, a_, scale=m_ / a_)
-    pct = stats.gamma.cdf(me, a_, scale=m_ / a_)
-    rh = float(max(float(np.asarray(_rhat(idata, v))) for v in ('m', 'a', 'lam_me')))
-    return dict(my_rate=float(me.mean()), my_lo=float(np.quantile(me, .1)), my_hi=float(np.quantile(me, .9)),
-                ncaa_median=float(median.mean()), p_above_median=float((me > median).mean()),
-                pct_mean=float(pct.mean()), pct_lo=float(np.quantile(pct, .1)),
-                pct_hi=float(np.quantile(pct, .9)), n_setters=int(len(counts)), r_hat_max=rh,
-                divergences=int(np.asarray(idata.sample_stats['diverging']).sum()))
-
-
-def _rhat(idata, v):
-    import arviz as az
-    return az.rhat(idata, var_names=[v])[v]
-
-
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument('--demo', action='store_true')
-    args = ap.parse_args()
-    if args.demo:
-        ncaa, out = demo_table(np.random.default_rng(SEED)), OUT / 'demo'
-    else:
-        if not EXT.exists():
-            EXT.parent.mkdir(parents=True, exist_ok=True)
-            pd.DataFrame(columns=COLS).to_csv(EXT, index=False)
-            raise SystemExit(f'wrote empty template {EXT}; fill it in and rerun (or use --demo)')
-        ncaa, out = pd.read_csv(EXT), OUT
-        if ncaa.empty:
-            raise SystemExit(f'{EXT} has no rows yet')
-    out.mkdir(parents=True, exist_ok=True)
+    OUT.mkdir(parents=True, exist_ok=True)
+    rng = np.random.default_rng(SEED)
+    ncaa = pd.read_csv(EXT)
     me = mine()
-    print('me:', me)
-    rows = []
-    for div, g in ncaa.groupby('division'):
-        for k in METRICS:
-            r = fit_metric(g[k].to_numpy(), g.sets.to_numpy(), me[k], me['sets'])
-            rows.append(dict(division=div, metric=k, my_raw=me[k] / me['sets'], **r))
-    res = pd.DataFrame(rows)
-    pd.set_option('display.width', 200)
-    print(res.round(3).to_string(index=False))
-    res.to_csv(out / 'comparison.csv', index=False)
-    (out / 'summary.json').write_text(json.dumps(dict(me=me, demo=args.demo), indent=2))
+    rows = [me] + ncaa.assign(player=ncaa.player + ' (' + ncaa.team + ')').to_dict('records')
+    post = {}
+    rates = []
+    for r in rows:
+        key = f"{r['player']} {r['season']}"
+        post[key] = draws(r, rng)
+        rates.append(dict(setter=key, sets=r['sets'], **{
+            m: v for mm in list(PER_SET) + ['hit_pct', 'ace_error'] for m, v in (
+                (mm, post[key][mm].mean()), (mm + '_lo', np.quantile(post[key][mm], .1)),
+                (mm + '_hi', np.quantile(post[key][mm], .9)))}))
+    rates = pd.DataFrame(rates)
+    mk = next(iter(post))
+    comp = [dict(vs=k, metric=m, p_me_higher=float((post[mk][m] > post[k][m]).mean()))
+            for k in list(post)[1:] for m in list(PER_SET) + ['hit_pct', 'ace_error']]
+    comp = pd.DataFrame(comp)
+    pd.set_option('display.width', 220)
+    print(rates[['setter', 'sets'] + list(PER_SET) + ['hit_pct', 'ace_error']].round(3).to_string(index=False))
+    print(comp.pivot(index='vs', columns='metric', values='p_me_higher').round(3))
+    rates.to_csv(OUT / 'rates.csv', index=False)
+    comp.to_csv(OUT / 'comparison.csv', index=False)
+    (OUT / 'summary.json').write_text(json.dumps(dict(me=me, n_ncaa_rows=len(ncaa)), indent=2))
+    figure(rates)
+
+
+def figure(rates):
+    mets = ['aces', 'service_errors', 'assists', 'hit_pct']
+    fig, axes = plt.subplots(1, 4, figsize=(10, 2.6), sharey=True)
+    y = np.arange(len(rates))[::-1]
+    for ax, m in zip(axes, mets):
+        col = ['#c05621' if s.startswith('Tengis') else '#2b6cb0' for s in rates.setter]
+        ax.hlines(y, rates[m + '_lo'], rates[m + '_hi'], color=col, lw=2.5)
+        ax.scatter(rates[m], y, color=col, s=22, zorder=3)
+        ax.set_title(LABEL[m], fontsize=9)
+        ax.grid(axis='x', color='0.92')
+        ax.spines[['top', 'right']].set_visible(False)
+        ax.tick_params(labelsize=8)
+    axes[0].set_yticks(y, rates.setter, fontsize=8)
+    fig.text(0.99, 0.0, 'posterior mean and 80% interval; per-set rates', ha='right', fontsize=7.5, color='0.4')
+    fig.tight_layout()
+    for ext in ('png', 'pdf'):
+        fig.savefig(OUT / f'setters.{ext}', dpi=200, bbox_inches='tight')
 
 
 if __name__ == '__main__':

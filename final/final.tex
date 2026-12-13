@@ -1,0 +1,280 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.7in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{wrapfig}
+\usepackage{caption}
+
+\setlist{nosep, leftmargin=1.3em}
+\titleformat{\section}{\normalsize\bfseries}{\thesection}{0.5em}{}
+\titlespacing*{\section}{0pt}{0.6em}{0.25em}
+\titlespacing*{\paragraph}{0pt}{0.35em}{0.6em}
+\captionsetup{font=small, labelfont=bf, skip=2pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.25em}
+\setlength{\textfloatsep}{6pt}
+\setlength{\intextsep}{4pt}
+\pagestyle{plain}
+
+\begin{document}
+
+\begin{center}
+  {\large\bfseries How Much of What We See Is Real? A Bayesian Look at Club Volleyball Film Data}\\[0.2em]
+  Tengis Kelley \quad\textperiodcentered\quad k.tengis@wustl.edu \quad\textperiodcentered\quad
+  CSE 5105 Final Report \quad\textperiodcentered\quad 14 December 2026
+\end{center}
+
+\section{Motivation and questions}
+Volleyball teams make tactical decisions from splits computed on 30--50 rallies: ``rotation
+6 is our weak rotation,'' ``feed the middle more.'' I am the setter and primary server of a
+men's club team whose matches a teammate charts from film, and I played every set analysed
+here. The project asks how much of the variation we act on is real. Four questions were
+proposed: \textbf{Q1} is any rotation consistently weak, regardless of opponent?
+\textbf{Q2} how does my game compare with NCAA setters? \textbf{Q3} does my setting
+distribution track hitter efficiency? \textbf{Q4} which skills are worth the most points?
+Two methodological questions grew out of the data: does the rally-scoring stopping rule
+matter, and did my own serving change once I started acting on the data?
+
+\section{Data}
+The fall 2026 season is four tournaments, \textbf{47 sets} (40--7) and \textbf{852}
+serve-receive rallies; spring 2026 adds four tournaments of player totals. Each workbook
+is read directly into tidy tables (points won and lost by rotation per set; player
+statistics per set). Fixes never touch the source files: they live in a version-controlled
+corrections layer so every number traces to the raw chart. Cleaning was most of the work:
+\begin{itemize}
+  \item \emph{A consistency check.} In each visit to a rotation we serve until we lose a
+    point, then receive until we side out and rotate, so (points lost on serve) $-$
+    (sideouts won) is 0 in every rotation except $-1$ where the set started on receive and
+    $+1$ where it ended on a lost point. It pinned two charting errors to a single
+    rotation each, and located where charting stopped in six November sets that ended
+    1--3 rallies short of the final score; those rallies were filled in by inference.
+  \item \emph{Who set.} Our second setter set every first set at one tournament. Every set
+    is tagged with its setter; Q1 has a setter term and Q2/Q3 use only the 44 sets I set.
+  \item \emph{A missing set that is not ignorable.} One set (a loss) was played but never
+    charted, because it was a loss that ``would make the team stats look bad.'' Unlike the
+    stopping rule below, this selection depends on the outcome, so it biases sideout rates
+    upward. It is roughly 20 of 870 rallies: even at a 50\% sideout rate it would lower the
+    team rate only from 67.1\% to 66.8\%, and it will be re-charted.
+\end{itemize}
+The sideout table and the player table share only the set as a key, so no analysis can
+say \emph{why} a rally was lost (bad pass, bad set, blocked attack). Everything below is
+symptom identification, not diagnosis.
+
+\section{Model and inference}
+For set $s$ and rotation $r$, sideouts $y_{sr}$ out of $n_{sr}$ receive rallies follow
+\[
+  y_{sr} \sim \text{Bin}(n_{sr}, p_{sr}),\quad
+  \operatorname{logit} p_{sr} = \mu + a_r + b_{\text{opp}(s)} + c\,[\text{other setter}],\quad
+  a_r \sim \mathcal N(0,\sigma_{\text{rot}}^2),\ b_o \sim \mathcal N(0,\sigma_{\text{opp}}^2),
+\]
+with $\sigma_{\text{rot}}, \sigma_{\text{opp}} \sim \text{Half-}\mathcal N(0.5)$,
+$\mu \sim \mathcal N(0.5, 0.5)$ (a 62\% sideout rate) and $c \sim \mathcal N(0, 0.5)$. A
+team met twice (pool and bracket) shares one opponent effect. The model is fitted in PyMC
+with NUTS (4 chains $\times$ 2{,}000 draws) in the non-centred form
+$a_r = \sigma_{\text{rot}} z_r$, which avoids the funnel when $\sigma_{\text{rot}}$ is near
+zero. Mixing was excellent: on all fall data every $\hat R \le 1.001$ and bulk ESS
+$\ge 3{,}200$. The first all-data run had 38 divergences, all where $\sigma_{\text{rot}}$
+approaches 0 (the posterior moved there, see Fig.~\ref{fig:marg}); raising the target
+acceptance rate to 0.99 removed them without changing the estimates. Models are compared
+by PSIS-LOO and, as proposed, by BIC for the complete- and no-pooling extremes, whose
+parameter counts are unambiguous.
+
+\section{Results}
+
+\paragraph{Q1: no rotation is identifiably weakest.}
+With 47 sets the raw splits run from 63.0\% (R6) to 69.6\% (R4), but the posterior means
+only from 65.7\% to 67.1\% (Fig.~\ref{fig:q1}a). R6 is the most likely weakest rotation at
+$P = 0.31$, against 0.12--0.16 for the others and 1/6 under no information
+(Fig.~\ref{fig:q1}b). A posterior predictive check agrees: 88\% of replicated datasets
+spread more widely across rotations than the observed 6.6 points. BIC prefers one shared
+rate (595.9) to six separate rates (627.9). The other-setter coefficient is positive
+($+0.56$, 80\% interval $0.18$--$0.96$) but comes from three sets at a tournament we went
+8--0, so it is confounded with the opposition.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figs/q1.pdf}
+  \caption{\textbf{Q1 on all fall data.} (a) Raw rotation splits (orange) and posterior
+  means with 80\% intervals (blue); the number of receive rallies is in parentheses.
+  (b) Posterior probability that each rotation has the lowest true rate. (c) Rotations
+  with lower raw rates were observed on more rallies; the dashed curve is what equal visits
+  would give. This is the stopping rule at work.}
+  \label{fig:q1}
+\end{figure}
+
+\paragraph{Marginal posterior distributions.}
+Fig.~\ref{fig:marg} shows the marginal distributions of the samples, for the October fit
+(21 sets) and for all fall data. As the data doubled, every rotation's posterior narrowed
+and moved onto the same value, and the between-rotation scale $\sigma_{\text{rot}}$ moved
+from a mean of 0.21 to 0.10 on the log-odds scale (80\% interval 0.01--0.21), piling up
+near zero, well inside its prior. The data are pushing toward ``rotations do not differ,''
+not merely failing to decide. The opponent scale ($\sigma_{\text{opp}}$, mean 0.13) is
+also small: at this level, opponents differ less than expected in how well we side out.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.94\linewidth]{../results/q1_all/marginals.pdf}
+  \caption{\textbf{Marginal posteriors from the MCMC samples.} Light: October data only
+  (21 sets). Dark: all fall data (47 sets). Dashed: the Half-Normal(0.5) prior.}
+  \label{fig:marg}
+\end{figure}
+
+\paragraph{Pre-registered held-out test, and the opponent at prediction time.}
+On 27 November, before the November data existed, I committed to the repository each
+rotation's 50\% and 80\% posterior predictive intervals, fitted on the October data (21
+sets), for two later tournaments (26 sets, 462 rallies). Every opponent at those
+tournaments was new, so there is no fitted $b_{\text{opp}}$ to plug in. Two options: set
+$b = 0$ (an average opponent), or draw a fresh $\tilde b \sim \mathcal N(0,
+\sigma_{\text{opp}}^2)$ per match from each posterior draw, which propagates our
+uncertainty about how good an unknown opponent is. I locked the second. Because
+$\sigma_{\text{opp}}$ is small, the two give nearly the same intervals: both cover 11 of 12
+rotation--tournament outcomes at 80\%, 8 of 12 at 50\%, and their PIT values are
+consistent with uniform (KS $p = 0.70$ and $0.77$). Pooled over both tournaments, all 6 locked 80\% intervals held. The new-opponent version has a slightly
+higher log predictive density ($-162.5$ vs.\ $-163.0$).
+
+\begin{wrapfigure}{r}{0.46\linewidth}
+  \vspace{-1.0em}
+  \centering
+  \includegraphics[width=\linewidth]{../results/heldout/locked_vs_observed.pdf}
+  \caption{Locked predictions for the 26 held-out sets (blue) and what happened (orange).}
+  \label{fig:held}
+  \vspace{-1.0em}
+\end{wrapfigure}
+The intervals were calibrated (Fig.~\ref{fig:held}), but the October \emph{ranking} did not
+survive: R2 and R3, the two best rotations in October (76\%, 78\%), were the two worst in
+November (61\% each), and the rank correlation between the two periods is $-0.37$. On log
+score, the hierarchical model ($-162.5$) ties complete pooling ($-162.2$) and beats
+no pooling, i.e. the raw splits ($-168.6$), by six nats. This is the practical answer to
+Q1: a coach who reorganised around the October splits would have been chasing noise,
+while the shrunken model predicted November as well as anything could.
+
+\paragraph{The stopping rule.}
+Receive rallies are not fixed in advance: a rotation that fails to side out receives again,
+so weak rotations collect more trials (Fig.~\ref{fig:q1}c; R6 has both the worst rate and
+the second-most rallies). Sampling is closer to negative binomial than binomial. The two
+likelihoods differ only by a constant in $p$, so by the likelihood principle the posterior
+is identical. Numerically, the largest difference between the two is $10^{-18}$. The
+frequentist $p$-values for ``R6 is below average'' differ (0.156 binomial vs.\ 0.143
+negative binomial). A rally-by-rally simulation of 2{,}000 seasons of 47 sets shows the
+practical effect is small: the rate estimates are almost unbiased ($+0.2$ points), both
+Bayesian and Wald 80\% intervals cover about 80\%, and the correlation between $n$ and the
+observed rate ($-0.38$ to $-0.53$) is exactly the pattern in Fig.~\ref{fig:q1}c. The
+stopping rule explains the data's appearance but not its conclusions.
+
+\paragraph{Q3: setting distribution vs.\ hitter efficiency.}
+Each attack ends in a kill, an error, or the ball staying in play. The charting splits a
+hitter's \emph{attempts} by whether the pass was in or out of system, but not the kills
+and errors, so each hitter--set's outcome counts are a mixture of the two. I model
+$(K, E, n{-}K{-}E)_{hs} \sim \text{Mult}\big(n_{hs},\, f_{hs}\pi_h^{\text{in}} + (1-f_{hs})
+\pi_h^{\text{out}}\big)$, where $f_{hs}$ is the in-system fraction and $\pi$ is a softmax
+of hitter, system and opponent effects, with hierarchical priors on hitters and on each
+hitter's out-of-system penalty. The two systems are separated by how a hitter's mix varies
+from set to set. On 1{,}031 attacks by 11 hitters in my 44 sets (no divergences,
+$\hat R \le 1.002$), going out of system cuts the odds of a kill markedly (log-odds
+$-0.63$, 80\% interval $-1.02$ to $-0.25$). Raw efficiency therefore penalises outside
+hitters, who take most out-of-system swings: Titus hits .295 raw but about .39 in system,
+level with our middle Lucas (Fig.~\ref{fig:q3}).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.82\linewidth]{../results/q3/hitters.pdf}
+  \caption{\textbf{Q3.} Posterior efficiency at an average opponent, in and out of system,
+  for hitters with at least 20 attempts in my sets. Right labels: each hitter's share of
+  attempts (count).}
+  \label{fig:q3}
+\end{figure}
+
+Does usage track efficiency? Loosely: the posterior rank correlation between a hitter's
+in-system share and in-system efficiency has mean 0.45 (80\% interval 0.00--0.82,
+$P(>0) = 0.90$). The clearest mismatch is that our most-used in-system hitter (24\%) has
+one of the lower in-system estimates. But moving 10\% of his in-system sets to Titus or
+Lucas gains under one point per 100 in-system sets ($P(\text{gain}) \approx 0.8$), and
+that is optimistic, since blockers adapt to a predictable setter. As with rotations, the
+raw efficiency spread is mostly noise: 15\% of replicated datasets spread more widely.
+The data cannot give an \emph{optimal} distribution, which would need efficiency as a
+function of usage.
+
+\paragraph{My serving: a changepoint, and Q2 against NCAA setters.}
+I serve aggressively and act on what I learn, so my serving rate is non-stationary by
+design. I kept a dated log of changes (more aggressive serving from the start of fall;
+choosing topspin or float by situation in November). With errors $\sim$ Bin(serves, $e$)
+and a Beta(1,1) prior within each regime, the marginal likelihood of every 0-, 1- and
+2-changepoint model over five time units is available in closed form, so the posterior
+over changepoint locations is exact. Two changepoints have posterior probability 0.82; the
+most probable split is 11\% (spring) $\to$ 34\% (October) $\to$ 18\% (November)
+(Fig.~\ref{fig:serve}a), with $P(\text{change spring} \to \text{fall}) = 0.96$ and
+$P(\text{change after October}) = 0.78$, matching the log. My ace rate shows no change
+($P(\text{constant}) = 0.90$, 11\%): the extra aggression cost errors and bought no aces.
+BIC, which charges each changepoint location as a full parameter, prefers a constant rate,
+a known weakness when the number of candidate locations is small.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figs/serving.pdf}
+  \caption{\textbf{My serving.} (a) Service error rate per tournament (80\% Beta
+  intervals) and the most probable changepoint regimes. (b, c) Aces and service errors
+  per set (posterior mean and 80\% interval), for me (orange, sets I set) and for three
+  NCAA D1 setters I model my game on, from their official season statistics.}
+  \label{fig:serve}
+\end{figure}
+
+For Q2, NCAA box scores report season totals and sets played but not serve attempts, so
+the comparison is per set, using official season statistics for three D1 setters whose
+style I model my game on (Jakob Thelle, Hawaii 2021--23; Moni Nikolov, Long Beach State
+2025; Andrew Rowan, UCLA 2026). Each setter-season gets a Gamma--Poisson posterior with a
+Jeffreys prior (Fig.~\ref{fig:serve}b,c). They span two serving styles. Thelle is
+controlled: 0.25--0.51 service errors per set, an ace-to-error ratio of 1.0--1.3. Rowan
+and Nikolov are high-risk: about 1.15 errors per set. My 1.10 errors per set sits with
+the high-risk group ($P > 0.99$ that it exceeds each Thelle season), but the risk buys
+less: my 0.56 aces per set matches Rowan (0.53) and is about half of Nikolov's 0.97
+($P = 0.996$ that his is higher). My ace-to-error ratio (0.51) is Rowan's (0.47), well
+below Nikolov's (0.83). So the gap to the setter I most want to emulate is aces, not
+errors: I already make his errors. Two caveats keep this a reference point, not a grade:
+club opponents pass worse than NCAA ones, which flatters my aces, and three setters are
+not a population. Assists per set (8.9 vs.\ 10--11.4) are not comparable, because at club
+level other players set many out-of-system balls.
+
+\paragraph{Q4: point value per skill, a negative result.}
+A set-level regression of the share of rallies won on pass rating, in-system rate, ace
+rate, service-error rate and hitting efficiency (47 sets, opponent effect) fits cleanly
+and says +0.1 in pass rating is worth 0.2--0.3 points per set. I do not trust it, for a
+checkable reason. A service error \emph{is} a lost point, so 5 fewer errors per 100
+serves is worth about one point per set by arithmetic, yet the two model variants
+estimate 0.06 and 0.26, with 80\% intervals crossing zero. Aggressive serving moves aces and errors
+together, and opponent strength moves every predictor at once. A model that cannot
+recover a value known by accounting cannot be trusted for values that are not.
+
+\section{Why it came out this way}
+The central finding is negative, and the reason is arithmetic. At a 67\% sideout rate and
+about 140 rallies per rotation, one rotation's sampling standard deviation is about 4
+points, so six identical rotations would typically span about 10 points. The true differences
+between rotations, if any, are smaller than that ($\sigma_{\text{rot}} \approx 0.1$ is
+about 2 points), so no season of club volleyball can rank them. The hierarchical model
+earned its keep not by finding a weak rotation but by refusing to, and the locked
+held-out test shows that refusal was correct. The methods that worked best were those
+matched to what the data actually record: exact conjugate changepoints for a clearly
+non-stationary rate, and a mixture likelihood for a split the charting only half records.
+
+\paragraph{Limitations.}
+One charter; I have not yet re-rated a sample of calls to measure agreement. Several fixes
+are inferred, not seen on film. The missing lost set biases sideout rates up slightly.
+The sideout and player tables cannot be joined at the rally level. Every comparison with
+NCAA play mixes skill with competition level.
+
+\paragraph{Future work.}
+(1) Add one column to the charting, the rotation at each terminal event, which turns
+symptom identification into diagnosis (bad pass vs.\ bad set vs.\ blocked attack).
+(2) Scrape NCAA box scores at scale (some official stats pages are plain HTML,
+others need a headless browser) to build a population of setters, including play-by-play to recover
+serve counts. (3) Use the fitted model for Bayesian experimental design: which extra
+measurement most reduces posterior uncertainty? (4) Treat serve aggression as a decision
+problem: link each serve's quality to the rally outcome and find the error rate at which
+aggression pays.
+
+\end{document}

@@ -1,0 +1,15 @@
+{
+  "me": {
+    "player": "Tengis (club)",
+    "season": "fall 2026",
+    "sets": 44,
+    "assists": 389,
+    "aces": 24,
+    "service_errors": 48,
+    "digs": 95,
+    "kills": 25,
+    "attack_errors": 8,
+    "attempts": 59
+  },
+  "n_ncaa_rows": 5
+}

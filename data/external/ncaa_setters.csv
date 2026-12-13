@@ -1,1 +1,6 @@
-player,team,division,season,sets,assists,aces,service_errors,digs
+player,team,division,season,sets,matches,assists,aces,service_errors,digs,kills,attack_errors,attempts,source
+Jakob Thelle,Hawaii,D1,2021,65,18,695,19,16,96,39,8,77,https://hawaiiathletics.com/sports/mens-volleyball/stats/2021
+Jakob Thelle,Hawaii,D1,2022,104,30,1040,61,53,163,78,23,154,https://hawaiiathletics.com/sports/mens-volleyball/stats/2022
+Jakob Thelle,Hawaii,D1,2023,86,25,918,29,30,127,46,18,102,https://hawaiiathletics.com/sports/mens-volleyball/stats/2023
+Andrew Rowan,UCLA,D1,2026,109,,1239,57,124,123,36,9,66,https://uclabruins.com/sports/mens-volleyball/stats/2026 (Statistics PDF)
+Moni Nikolov,Long Beach State,D1,2025,110,33,1109,106,128,168,173,48,314,https://longbeachstate.com/sports/mens-volleyball/roster/moni-nikolov/8119 (2025 game log total; page saved from browser)
