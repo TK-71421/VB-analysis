@@ -1,26 +1,30 @@
 # TODO
 
-Status as of 2026-12-11. `python -m vb.ingest` regenerates `data/tidy/validation.csv`,
+Status as of 2026-12-12. `python -m vb.ingest` regenerates `data/tidy/validation.csv`,
 which is the live list of data-quality flags; this file records what to do about them.
 Fixes from film go in `data/corrections/` (see README), never in the raw workbooks.
 
 **Deadlines:** status report 24 Nov (2 pages), final report 14 Dec (4 pages),
 presentation last week of class. Proposal submitted 9 Nov.
 
-## Session handoff, 11 Dec 2026 (read first)
+## Session handoff, 12 Dec 2026 (read first)
 
-**Final report (4 pages) due Mon 14 Dec.** Not started. Write it as LaTeX in `final/`,
-same style as `status/status.tex`. Weave the professor's presentation comments into the
-sections (no separate section): marginal distributions -> Results (`results/q1_all/marginals.png`);
-"how do you deal with the opponent parameter at prediction time" -> held-out section
-(new b ~ N(0, sigma_opp^2) per match per draw vs b = 0; both calibrate, see
-`results/heldout/`); "excellent mixing" -> Methods diagnostics (R-hat, ESS, and the
-38 -> 0 divergences fix via target_accept 0.99 on the all-data fit).
+**Final report (4 pages) due Mon 14 Dec. Draft done** and pushed: `final/final.tex`
+-> `final/final.pdf` (exactly 4 pages; ~1/3 of page 4 free). Figures: `python -m
+final.figures` plus results/q1_all/marginals, results/heldout/locked_vs_observed,
+results/q3/hitters. The professor's comments are woven in (marginals -> Results; opponent
+at prediction time -> held-out paragraph; mixing -> Methods).
 
-**Proposed report contents** (awaiting the author's OK): Q1 on all fall data, held-out
-calibration of the locked 27 Nov predictions, stopping rule, serving changepoint, Q3 in
-full; Q4 as one limitations paragraph; Q2 only if the NCAA table gets filled in.
-Open question to the author: fill `data/external/ncaa_setters.csv` for Q2, or drop Q2?
+**Open items in the report, for the author to decide before submitting:**
+- [ ] The Data section quotes why the lost SLU B pool set 1 was not charted ("would make
+      the team stats look bad"). Keep, soften, or drop?
+- [ ] Q3 names teammates (Titus, Lucas, "our most-used in-system hitter"). OK to name?
+- [ ] Final proofread and submit.
+
+**Q2 data** (`data/external/ncaa_setters.csv`, source URL per row): Thelle (Hawaii
+2021-23, plain HTML), Rowan (UCLA 2026, stats PDF), Nikolov (LBSU 2025, game-log total
+from a browser-saved page; LBSU pages need JavaScript). Nikolov's page also shows a "2025"
+summary of 179 sets / 56 matches that does not match one season; not used.
 
 **Data state.** Cougar Clash (7 Nov) and Billiken Bash (14 Nov) ingested; 47 fall sets,
 852 sideout rallies. Season Stats_latest cross-checks against the pipeline. Six
@@ -44,7 +48,8 @@ slightly (~20 of 850 rallies); mention in the report with a sensitivity note.
   in system but lower; reallocation worth <1 point per 100 in-system sets).
 - `analysis/q4_point_value.py` -> results/q4. Shaky: values a service error at 0.06-0.26
   points/set per 5 pp when the accounting value is ~1 (aggression/opponent confounding).
-- `analysis/q2_ncaa.py` -> framework only; `--demo` output in results/q2/demo is FAKE data.
+- `analysis/q2_ncaa.py` -> results/q2: per-set comparison with Thelle, Rowan, Nikolov
+  (my errors/set match Rowan and Nikolov; my aces/set are half of Nikolov's).
 
 **Uncommitted:** everything since 3af4a02 (pipeline changes, corrections, analysis
 scripts, results, TODO). `data/raw/` is deliberately never committed.
@@ -130,9 +135,7 @@ scripts, results, TODO). `data/raw/` is deliberately never committed.
       commit timestamped predictions *before opening* the 7 Nov / 14 Nov workbooks;
       they can still serve as a held-out calibration test if not yet looked at.
       Otherwise pre-register for the first spring 2027 tournament.
-- [ ] Q2: fill `data/external/ncaa_setters.csv` (setter season totals from
-      stats.ncaa.org: sets, assists, aces, service errors, digs; D1 and D3), then
-      `python -m analysis.q2_ncaa`. The code runs (`--demo` uses fake data).
+- [x] Q2: NCAA setter comparison (see handoff).
 - [ ] Add the 7 Nov and 14 Nov tournaments (register in `TOURNAMENTS`, add setters
       to `data/corrections/setters.csv`; the ingest warns on any set without one);
       spring 2027 tournaments later.
