@@ -56,11 +56,13 @@ corrections layer so every number traces to the raw chart. Cleaning was most of 
     1--3 rallies short of the final score; those rallies were filled in by inference.
   \item \emph{Who set.} Our second setter set every first set at one tournament. Every set
     is tagged with its setter; Q1 has a setter term and Q2/Q3 use only the 44 sets I set.
-  \item \emph{A missing set that is not ignorable.} One set (a loss) was played but never
-    charted, because it was a loss that ``would make the team stats look bad.'' Unlike the
-    stopping rule below, this selection depends on the outcome, so it biases sideout rates
-    upward. It is roughly 20 of 870 rallies: even at a 50\% sideout rate it would lower the
-    team rate only from 67.1\% to 66.8\%, and it will be re-charted.
+  \item \emph{A missing set.} One set (a loss) was never recorded on film, so it cannot be
+    charted. Whether that matters depends on why it is missing: a recording that failed for
+    reasons unrelated to play is ignorable, but a set omitted \emph{because} it was lost is
+    not, since the selection then depends on the outcome (unlike the stopping rule below)
+    and biases sideout rates upward. Either way the effect is bounded: it is roughly 20 of
+    870 rallies, and even at a 50\% sideout rate it would lower the team rate only from
+    67.1\% to 66.8\%.
 \end{itemize}
 The sideout table and the player table share only the set as a key, so no analysis can
 say \emph{why} a rally was lost (bad pass, bad set, blocked attack). Everything below is
@@ -263,7 +265,7 @@ non-stationary rate, and a mixture likelihood for a split the charting only half
 
 \paragraph{Limitations.}
 One charter; I have not yet re-rated a sample of calls to measure agreement. Several fixes
-are inferred, not seen on film. The missing lost set biases sideout rates up slightly.
+are inferred, not seen on film. One lost set was never filmed, which can bias sideout rates up slightly.
 The sideout and player tables cannot be joined at the rally level. Every comparison with
 NCAA play mixes skill with competition level.
 

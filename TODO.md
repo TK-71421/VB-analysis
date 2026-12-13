@@ -16,10 +16,10 @@ results/q3/hitters. The professor's comments are woven in (marginals -> Results;
 at prediction time -> held-out paragraph; mixing -> Methods).
 
 **Open items in the report, for the author to decide before submitting:**
-- [ ] The Data section quotes why the lost SLU B pool set 1 was not charted ("would make
-      the team stats look bad"). Keep, soften, or drop?
-- [ ] Q3 names teammates (Titus, Lucas, "our most-used in-system hitter"). OK to name?
-- [ ] Final proofread and submit.
+- [x] SLU B pool set 1 quote: removed. The set was never filmed (13 Dec), so the report now
+      says it cannot be charted and bounds its effect (67.1% -> 66.8% at worst).
+- [x] Naming teammates in Q3: fine (author's call, 13 Dec).
+- [ ] Final proofread (author) and submit by Mon 14 Dec.
 
 **Q2 data** (`data/external/ncaa_setters.csv`, source URL per row): Thelle (Hawaii
 2021-23, plain HTML), Rowan (UCLA 2026, stats PDF), Nikolov (LBSU 2025, game-log total
@@ -94,13 +94,13 @@ scripts, results, TODO). `data/raw/` is deliberately never committed.
 
 ## Data-quality flags to resolve
 
-- [ ] **Re-chart Cougar Clash SLU B pool set 1** (played and lost, never charted: the
-      charter skipped it because it was a bad loss). Only the rotation sideout sheet is
-      needed for Q1. Until then it is a known outcome-dependent omission (biases rates
-      slightly upward); the final report states this and runs a sensitivity check.
+- [x] **Cougar Clash SLU B pool set 1** cannot be charted: never filmed (13 Dec). The
+      report states it and bounds the effect.
 - [ ] **Cougar Clash SLU A set 1 / set 2 player sheets look swapped** (serves charted
       24 vs 20 serve rallies in set 1, 20 vs 25 in set 2; swapping fixes both). Affects
-      player stats (Q2/Q3) only, not the rotation sideout data. Check against film.
+      player stats only, not the rotation sideout data. Check against film. No effect on
+      Q2 (totals) or Q3 (same match, opponent and setter); only the Q4 set-level pairing,
+      which the report does not rely on.
 - [x] **Six incomplete sets in the Nov tournaments** (2026-12-11). Final scores and the
       missing rallies inferred from rotation flow (chart stopped before each set's final
       rallies); SLU A set 3 at Cougar Clash confirmed 16-14. In `data/corrections/`.
